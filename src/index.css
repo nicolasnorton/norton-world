@@ -14,6 +14,16 @@
   h1, h2, h3, h4 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
   }
+
+  :focus-visible {
+    outline: 2px solid #e7a95b;
+    outline-offset: 3px;
+  }
+}
+
+dialog.world-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
 }
 
 .world-glass {

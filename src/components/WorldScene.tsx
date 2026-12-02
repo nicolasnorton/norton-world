@@ -282,11 +282,11 @@ function IslandScenery() {
       {/* Warm Central Courtyard Medallion */}
       <mesh receiveShadow position={[0, 0.02, 0]}>
         <cylinderGeometry args={[6.4, 6.8, 0.06, 36]} />
-        <meshStandardMaterial color="#2a3531" roughness={0.85} />
+        <meshStandardMaterial color="#3d4c45" roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[6.0, 6.25, 40]} />
-        <meshStandardMaterial color="#e7a95b" emissive="#e7a95b" emissiveIntensity={0.5} />
+        <meshStandardMaterial color="#e7a95b" emissive="#e7a95b" emissiveIntensity={0.55} />
       </mesh>
 
       {/* Radial Stone Walkways from Courtyard toward Zones */}
@@ -303,7 +303,7 @@ function IslandScenery() {
             receiveShadow
           >
             <boxGeometry args={[1.6, 0.03, Math.max(2, dist - 5)]} />
-            <meshStandardMaterial color="#2b3733" roughness={0.9} />
+            <meshStandardMaterial color="#3d4c45" roughness={0.9} />
           </mesh>
         )
       })}
@@ -369,25 +369,27 @@ function ContactDockCard() {
         <form onSubmit={onSubmit} className="mt-2.5 space-y-2">
           <input
             type="text"
+            autoComplete="name"
             required
             placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus:outline-none focus:border-[#e7a95b]"
+            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2 focus:border-[#e7a95b]"
           />
           <input
             type="email"
+            autoComplete="email"
             required
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus:outline-none focus:border-[#e7a95b]"
+            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2 focus:border-[#e7a95b]"
           />
           <input
             type="text"
             value={need}
             onChange={(e) => setNeed(e.target.value)}
-            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus:outline-none focus:border-[#e7a95b]"
+            className="w-full rounded-lg px-2.5 py-1.5 text-xs bg-black/60 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2 focus:border-[#e7a95b]"
           />
           <button
             type="submit"
@@ -418,7 +420,7 @@ export function WorldScene({
     >
       <color attach="background" args={['#0c161d']} />
       <fog attach="fog" args={['#0c161d', 38, 108]} />
-      <hemisphereLight args={['#a9c8dd', '#1e2c26', 0.65]} />
+      <hemisphereLight args={['#c5ddef', '#283b32', 0.85]} />
       <directionalLight
         position={[22, 32, 18]}
         intensity={1.55}
@@ -442,7 +444,7 @@ export function WorldScene({
           <CuboidCollider args={[36, 0.5, 36]} position={[0, -0.5, 0]} />
           <mesh receiveShadow position={[0, -0.5, 0]}>
             <boxGeometry args={[72, 1, 72]} />
-            <meshStandardMaterial color="#1f2d28" roughness={0.92} />
+            <meshStandardMaterial color="#2b3d35" roughness={0.92} />
           </mesh>
         </RigidBody>
 

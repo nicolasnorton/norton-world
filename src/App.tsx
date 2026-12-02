@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
-import { WorldScene, type TouchVector } from './components/WorldScene'
+import type { TouchVector } from './components/WorldScene'
 import { ZONES } from './data/worldData'
+
+const LazyWorldScene = lazy(() =>
+  import('./components/WorldScene').then((mod) => ({ default: mod.WorldScene }))
+)
 
 export default function App() {
   const prefersReducedMotion =
@@ -18,19 +22,21 @@ export default function App() {
   const [muted, setMuted] = useState(true)
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null)
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
+  const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mode === '3d') {
-        setPaused((p) => !p)
-      }
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (paused && mode === '3d') {
+      if (!dialog.open) dialog.showModal()
+    } else if (dialog.open) {
+      dialog.close()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [mode])
+  }, [paused, mode])
 
   function openHtmlFallback() {
     window.history.replaceState(null, '', '/html')
+    setPaused(false)
     setMode('html')
   }
 
@@ -46,7 +52,7 @@ export default function App() {
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#0c161d] text-white select-none">
-      {/* Skip links for keyboard / accessibility */}
+      {/* Skip link for keyboard / accessibility */}
       <button
         type="button"
         onClick={openHtmlFallback}
@@ -55,15 +61,23 @@ export default function App() {
         Skip to HTML Work Page
       </button>
 
-      {/* 3D Canvas */}
-      <WorldScene
-        teleportTarget={teleportTarget}
-        onTeleportComplete={() => setTeleportTarget(null)}
-        lowPower={lowPower}
-        paused={paused}
-        touchInputRef={touchInputRef}
-        onOpenHtmlFallback={openHtmlFallback}
-      />
+      {/* Lazy-loaded 3D Canvas */}
+      <Suspense
+        fallback={
+          <div className="w-full h-full flex items-center justify-center text-sm text-slate-300">
+            Loading 3D Portfolio World…
+          </div>
+        }
+      >
+        <LazyWorldScene
+          teleportTarget={teleportTarget}
+          onTeleportComplete={() => setTeleportTarget(null)}
+          lowPower={lowPower}
+          paused={paused}
+          touchInputRef={touchInputRef}
+          onOpenHtmlFallback={openHtmlFallback}
+        />
+      </Suspense>
 
       {/* Top HUD */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
@@ -154,63 +168,64 @@ export default function App() {
         </button>
       </div>
 
-      {/* Pause Menu (Quality & Audio Toggles) */}
-      {paused && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-sm rounded-2xl world-glass p-6 space-y-4">
-            <h2 className="text-xl font-semibold">World Controls &amp; Settings</h2>
-            <p className="text-xs text-slate-300">
-              Use WASD or Arrow keys to drive, or click any Zone pill at the bottom to teleport.
-            </p>
+      {/* Native <dialog> Pause & Settings Modal */}
+      <dialog
+        ref={dialogRef}
+        onClose={() => setPaused(false)}
+        aria-labelledby="world-dialog-title"
+        className="world-dialog m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl world-glass p-6 text-white bg-transparent"
+      >
+        <div className="space-y-4">
+          <h2 id="world-dialog-title" className="text-xl font-semibold">
+            World Controls &amp; Settings
+          </h2>
+          <p className="text-xs text-slate-300">
+            Use WASD or Arrow keys to drive, or click any Zone pill at the bottom to teleport.
+          </p>
 
-            <div className="space-y-2.5 text-sm">
-              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>Low-Power Mode (no shadows)</span>
-                <input
-                  type="checkbox"
-                  checked={lowPower}
-                  onChange={(e) => setLowPower(e.target.checked)}
-                  className="accent-[#e7a95b]"
-                />
-              </label>
+          <div className="space-y-2.5 text-sm">
+            <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
+              <span>Low-Power Mode (no shadows)</span>
+              <input
+                type="checkbox"
+                checked={lowPower}
+                onChange={(e) => setLowPower(e.target.checked)}
+                className="accent-[#e7a95b]"
+              />
+            </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
-                <span>Mute Ambient Audio</span>
-                <input
-                  type="checkbox"
-                  checked={muted}
-                  onChange={(e) => setMuted(e.target.checked)}
-                  className="accent-[#e7a95b]"
-                />
-              </label>
-            </div>
+            <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
+              <span>Mute Ambient Audio</span>
+              <input
+                type="checkbox"
+                checked={muted}
+                onChange={(e) => setMuted(e.target.checked)}
+                className="accent-[#e7a95b]"
+              />
+            </label>
+          </div>
 
-            <div className="flex flex-wrap gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setTeleportTarget([0, 0, 0])
-                  setPaused(false)
-                }}
-                className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium cursor-pointer"
-              >
-                Reset to Courtyard
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaused(false)}
-                className="flex-1 py-2 rounded-xl bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer"
-              >
-                Resume
-              </button>
-            </div>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTeleportTarget([0, 0, 0])
+                setPaused(false)
+              }}
+              className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium cursor-pointer"
+            >
+              Reset to Courtyard
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaused(false)}
+              className="flex-1 py-2 rounded-xl bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer"
+            >
+              Resume
+            </button>
           </div>
         </div>
-      )}
+      </dialog>
     </div>
   )
 }

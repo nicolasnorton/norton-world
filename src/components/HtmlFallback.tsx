@@ -65,7 +65,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
             <span className="text-xs text-slate-400">Editorial Portfolio</span>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-4 text-sm text-slate-300" aria-label="Fallback navigation">
+          <nav className="flex flex-wrap items-center gap-4 text-sm text-slate-300" aria-label="Fallback">
             <a href="#html-services" className="hover:text-white">Services</a>
             <a href="#html-work" className="hover:text-white">Work &amp; Demos</a>
             <a href="#html-contact" className="hover:text-white">Contact</a>
@@ -188,10 +188,11 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   <label htmlFor="html-name" className="block text-xs text-slate-300 mb-1">Name</label>
                   <input
                     id="html-name"
+                    autoComplete="name"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white"
+                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
                   />
                 </div>
                 <div>
@@ -199,10 +200,11 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   <input
                     id="html-email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white"
+                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
                   />
                 </div>
               </div>
@@ -212,10 +214,11 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   <label htmlFor="html-company" className="block text-xs text-slate-300 mb-1">Company</label>
                   <input
                     id="html-company"
+                    autoComplete="organization"
                     required
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white"
+                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
                   />
                 </div>
                 <div>
@@ -225,7 +228,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                     required
                     value={need}
                     onChange={(e) => setNeed(e.target.value)}
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white"
+                    className="w-full rounded-xl px-3.5 py-2.5 text-sm bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
                   />
                 </div>
               </div>
