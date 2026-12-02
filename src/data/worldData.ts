@@ -16,6 +16,7 @@ export interface ProjectItem {
   position: [number, number, number]
   description: string
   href: string
+  external?: boolean
 }
 
 export const ZONES: ZoneDef[] = [
@@ -85,7 +86,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     category: 'Client Project • Web & Intake',
     isDemo: false,
     zoneId: 'atelier',
-    position: [-24, 1.8, 3],
+    position: [-25, 1.8, 2],
     description: 'Web presence and service inquiry flow for an aesthetic clinic.',
     href: '#html-work',
   },
@@ -95,7 +96,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     category: 'Client Project • Brand & Web',
     isDemo: false,
     zoneId: 'atelier',
-    position: [-24, 1.8, 12],
+    position: [-25, 1.8, 13],
     description: 'Structured web experience and customer journey for Vinardos.',
     href: '#html-work',
   },
@@ -105,7 +106,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     category: 'Client Project • Web & Product',
     isDemo: false,
     zoneId: 'atelier',
-    position: [-15, 1.8, 14],
+    position: [-14, 1.8, 14],
     description: 'Frontend implementation and product presentation for HIMIKO.',
     href: '#html-work',
   },
@@ -115,7 +116,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     category: 'Client Project • Pet App',
     isDemo: false,
     zoneId: 'atelier',
-    position: [-14, 1.8, 3],
+    position: [-14, 1.8, 2],
     description: 'Product interface and user flows for the KIRUPET pet app.',
     href: '#html-work',
   },
@@ -125,9 +126,10 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     category: 'Fictional Demo • Speed-to-Lead',
     isDemo: true,
     zoneId: 'leadgen',
-    position: [-16, 1.8, -19],
+    position: [-16, 1.8, -20],
     description: 'Fictional Charlotte HVAC demo wired to Supabase, GHL pipeline, SMS/email, and calendar.',
-    href: '#html-work',
+    href: 'https://ridgeline-hvac.pages.dev/',
+    external: true,
   },
   {
     id: 'willowbrook-dental',
@@ -137,7 +139,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     zoneId: 'ailab',
     position: [14, 1.8, 23],
     description: 'Fictional Austin dental demo with fixed KB, 911 guardrails, booking, and handoff.',
-    href: '#html-work',
+    href: 'https://willowbrook-dental-d1d.pages.dev/',
+    external: true,
   },
   {
     id: 'ridgeline-insights',
@@ -147,6 +150,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     zoneId: 'ads',
     position: [26, 1.8, 4],
     description: 'Fictional CPQL reporting dashboard pairing live demo GA4 with labeled Example data.',
-    href: '#html-work',
+    href: 'https://ridgeline-insights.pages.dev/',
+    external: true,
   },
 ]

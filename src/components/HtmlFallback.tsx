@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ALLOWED_PROJECTS, ZONES } from '../data/worldData'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
@@ -48,7 +49,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0e1418] text-white">
+    <div className="min-h-screen bg-[#0b1116] text-white">
       <a
         href="#html-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#e7a95b] focus:text-black focus:rounded-lg"
@@ -56,11 +57,12 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
         Skip to content
       </a>
 
-      <header className="border-b border-white/10 bg-[#0e1418]/90 sticky top-0 z-40 backdrop-blur-md">
+      <header className="border-b border-white/10 bg-[#0b1116]/90 sticky top-0 z-40 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#e7a95b]" />
             <span className="font-bold text-lg tracking-tight">Nicolás Norton</span>
-            <span className="ml-2 text-xs text-slate-400">Plain HTML Portfolio</span>
+            <span className="text-xs text-slate-400">Editorial Portfolio</span>
           </div>
 
           <nav className="flex flex-wrap items-center gap-4 text-sm text-slate-300" aria-label="Fallback navigation">
@@ -81,10 +83,11 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
       <main id="html-main" className="max-w-5xl mx-auto px-5 py-12 space-y-16">
         {/* Intro */}
         <section className="space-y-4">
-          <span className="inline-block px-3 py-1 rounded-full text-xs bg-white/10 text-[#e7a95b]">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs bg-white/5 border border-[#e7a95b]/30 text-[#e7a95b]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#e7a95b]" />
             Ecuador-Based Builder • Serving US Small Businesses • $50/hour
           </span>
-          <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]">
             Lead generation, CRM, Google &amp; Meta ads, websites, and AI implementation.
           </h1>
           <p className="text-slate-300 max-w-2xl text-base leading-relaxed">
@@ -97,10 +100,13 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           <h2 className="text-2xl font-semibold">Services &amp; Capabilities</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {ZONES.filter((z) => z.id !== 'courtyard' && z.id !== 'dock').map((zone) => (
-              <div key={zone.id} className="rounded-2xl bg-white/[0.04] border border-white/10 p-5">
-                <div className="text-xs uppercase tracking-wider text-[#e7a95b]">{zone.subtitle}</div>
-                <h3 className="mt-1.5 text-lg font-medium">{zone.name}</h3>
-                <p className="mt-2 text-sm text-slate-300">{zone.description}</p>
+              <div key={zone.id} className="rounded-2xl world-glass p-5">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider" style={{ color: zone.color }}>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: zone.color }} />
+                  <span>{zone.subtitle}</span>
+                </div>
+                <h3 className="mt-2 text-lg font-medium">{zone.name}</h3>
+                <p className="mt-2 text-sm text-slate-300 leading-relaxed">{zone.description}</p>
               </div>
             ))}
           </div>
@@ -111,7 +117,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           <h2 className="text-2xl font-semibold">Selected Work &amp; Fictional Demos</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {ALLOWED_PROJECTS.map((proj) => (
-              <article key={proj.id} className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 flex flex-col justify-between">
+              <article key={proj.id} className="rounded-2xl world-glass p-5 flex flex-col justify-between">
                 <div>
                   <span
                     className={`inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full mb-2 ${
@@ -124,8 +130,21 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   </span>
                   <div className="text-xs text-slate-400">{proj.category}</div>
                   <h3 className="mt-1 text-lg font-medium text-white">{proj.name}</h3>
-                  <p className="mt-2 text-sm text-slate-300">{proj.description}</p>
+                  <p className="mt-2 text-sm text-slate-300 leading-relaxed">{proj.description}</p>
                 </div>
+                {proj.external && (
+                  <div className="mt-4 pt-3 border-t border-white/10">
+                    <a
+                      href={proj.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#e7a95b] hover:underline"
+                    >
+                      <span>Open Live Demo</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -139,7 +158,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </p>
 
           {submittedId ? (
-            <div className="rounded-2xl bg-white/[0.05] border border-[#e7a95b]/50 p-6 space-y-3">
+            <div className="rounded-2xl world-glass border-[#e7a95b]/50 p-6 space-y-3">
               <div className="text-[#e7a95b] font-medium">Inquiry Received</div>
               <p className="text-sm text-slate-200 font-mono">Contact ID: {submittedId}</p>
               <button
@@ -151,7 +170,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="rounded-2xl bg-white/[0.04] border border-white/10 p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="rounded-2xl world-glass p-6 space-y-4">
               <button
                 type="button"
                 onClick={fillExample}
@@ -215,7 +234,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-full bg-[#e7a95b] text-[#0e1418] font-medium text-sm cursor-pointer"
+                className="px-6 py-2.5 rounded-full bg-[#e7a95b] text-[#0e1418] font-medium text-sm cursor-pointer hover:brightness-105"
               >
                 Send Inquiry
               </button>

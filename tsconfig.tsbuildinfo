@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/components/HtmlFallback.tsx","./src/components/WorldScene.tsx","./src/data/worldData.ts","./src/lib/worldContactApi.ts"],"version":"5.8.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/htmlfallback.tsx","./src/components/worldscene.tsx","./src/data/worlddata.ts","./src/lib/worldcontactapi.ts"],"version":"5.8.3"}

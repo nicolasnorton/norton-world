@@ -45,7 +45,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#0e1418] text-white select-none">
+    <div className="relative w-full h-screen overflow-hidden bg-[#0c161d] text-white select-none">
       {/* Skip links for keyboard / accessibility */}
       <button
         type="button"
@@ -67,23 +67,24 @@ export default function App() {
 
       {/* Top HUD */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#0e1418]/85 border border-white/15 px-4 py-2 backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full world-glass px-4 py-2">
+          <span className="w-2 h-2 rounded-full bg-[#e7a95b]" />
           <span className="font-semibold text-xs sm:text-sm">Nicolás Norton</span>
-          <span className="text-[11px] text-slate-400 hidden sm:inline">• WASD to drive</span>
+          <span className="text-[11px] text-slate-300 hidden sm:inline">• WASD to drive • $50/hr</span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             type="button"
             onClick={openHtmlFallback}
-            className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium cursor-pointer backdrop-blur-md"
+            className="px-3.5 py-1.5 rounded-full world-glass hover:border-white/30 text-xs font-medium cursor-pointer"
           >
             HTML Version
           </button>
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="px-3.5 py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer hover:brightness-105"
           >
             {paused ? 'Resume' : 'Pause / Settings'}
           </button>
@@ -92,28 +93,30 @@ export default function App() {
 
       {/* Zone Map Teleport Bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 px-3 flex justify-center">
-        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-[#0e1418]/85 border border-white/15 p-2 backdrop-blur-md max-w-full">
+        <div className="pointer-events-auto flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1.5 rounded-2xl world-glass p-2 max-w-full overflow-x-auto">
           {ZONES.map((z) => (
             <button
               key={z.id}
               type="button"
               onClick={() => setTeleportTarget(z.position)}
-              className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-[#e7a95b] hover:text-[#0e1418] text-[11px] font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-[#e7a95b] hover:text-[#0e1418] text-[11px] font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              {z.name}
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: z.color }} />
+              <span>{z.name}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Basic Mobile Touch D-Pad / Stick */}
+      {/* Mobile Touch D-Pad */}
       <div className="sm:hidden fixed bottom-20 left-4 z-30 grid grid-cols-3 gap-1 w-28">
         <div />
         <button
           type="button"
           onPointerDown={() => (touchInputRef.current = { x: 0, y: -1 })}
           onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-8 rounded bg-white/15 text-xs"
+          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
+          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
           aria-label="Drive Forward"
         >
           ▲
@@ -123,7 +126,8 @@ export default function App() {
           type="button"
           onPointerDown={() => (touchInputRef.current = { x: -1, y: 0 })}
           onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-8 rounded bg-white/15 text-xs"
+          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
+          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
           aria-label="Drive Left"
         >
           ◀
@@ -132,7 +136,8 @@ export default function App() {
           type="button"
           onPointerDown={() => (touchInputRef.current = { x: 0, y: 1 })}
           onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-8 rounded bg-white/15 text-xs"
+          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
+          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
           aria-label="Drive Back"
         >
           ▼
@@ -141,7 +146,8 @@ export default function App() {
           type="button"
           onPointerDown={() => (touchInputRef.current = { x: 1, y: 0 })}
           onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-8 rounded bg-white/15 text-xs"
+          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
+          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
           aria-label="Drive Right"
         >
           ▶
@@ -155,7 +161,7 @@ export default function App() {
           aria-modal="true"
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-[#111920] border border-white/15 p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-2xl world-glass p-6 space-y-4">
             <h2 className="text-xl font-semibold">World Controls &amp; Settings</h2>
             <p className="text-xs text-slate-300">
               Use WASD or Arrow keys to drive, or click any Zone pill at the bottom to teleport.
