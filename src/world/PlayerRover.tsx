@@ -244,6 +244,7 @@ export function PlayerRover({
     const onWheel = (e: WheelEvent) => {
       if (paused) return
       e.preventDefault()
+      orbitIdleTimerRef.current = 0
       camDistRef.current = THREE.MathUtils.clamp(camDistRef.current + e.deltaY * 0.012, 7.5, 24)
     }
     const onDblClick = () => {
@@ -356,15 +357,22 @@ export function PlayerRover({
 
       const len = Math.hypot(mx, mz)
       const maxSpeed = isBoosting ? 24.5 : 15.5
+      const defaultDist = size.width < size.height ? 18.6 : 15.2
+
+      // Auto-return camera to follow the car after 0.45s of driving or 2.4s of mouse inactivity
+      if (!isPointerDownRef.current) {
+        orbitIdleTimerRef.current += dt
+        const shouldReturn =
+          (len > 0.06 && orbitIdleTimerRef.current > 0.45) ||
+          orbitIdleTimerRef.current > 2.4
+        if (shouldReturn) {
+          camYawRef.current = THREE.MathUtils.lerp(camYawRef.current, 0, Math.min(1, dt * 2.2))
+          camPitchRef.current = THREE.MathUtils.lerp(camPitchRef.current, 0.56, Math.min(1, dt * 2.2))
+          camDistRef.current = THREE.MathUtils.lerp(camDistRef.current, defaultDist, Math.min(1, dt * 2.0))
+        }
+      }
 
       if (len > 0.06) {
-        if (!isPointerDownRef.current) {
-          orbitIdleTimerRef.current += dt
-          if (orbitIdleTimerRef.current > 0.45 && Math.abs(camYawRef.current) > 0.004) {
-            camYawRef.current = THREE.MathUtils.lerp(camYawRef.current, 0, Math.min(1, dt * 2.2))
-            camPitchRef.current = THREE.MathUtils.lerp(camPitchRef.current, 0.56, Math.min(1, dt * 2.0))
-          }
-        }
         const clampedMag = Math.min(1, len)
         const inX = mx / len
         const inZ = mz / len
