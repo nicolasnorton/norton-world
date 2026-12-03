@@ -208,31 +208,43 @@ export function PlayerRover({
   const camYawRef = useRef(0)
   const camPitchRef = useRef(0.56)
   const camDistRef = useRef(size.width < size.height ? 18.6 : 15.2)
+  const isPointerDownRef = useRef(false)
   const isDraggingRef = useRef(false)
+  const dragDistanceRef = useRef(0)
+  const orbitIdleTimerRef = useRef(0)
   const lastPointerRef = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
     const dom = gl.domElement
     const onPointerDown = (e: PointerEvent) => {
       if (paused) return
-      isDraggingRef.current = true
+      isPointerDownRef.current = true
+      isDraggingRef.current = false
+      dragDistanceRef.current = 0
       lastPointerRef.current = { x: e.clientX, y: e.clientY }
     }
     const onPointerMove = (e: PointerEvent) => {
-      if (!isDraggingRef.current || paused) return
+      if (!isPointerDownRef.current || paused) return
       const dx = e.clientX - lastPointerRef.current.x
       const dy = e.clientY - lastPointerRef.current.y
       lastPointerRef.current = { x: e.clientX, y: e.clientY }
-      camYawRef.current -= dx * 0.0065
-      camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current + dy * 0.0055, 0.22, 1.08)
+      dragDistanceRef.current += Math.hypot(dx, dy)
+      if (dragDistanceRef.current < 4 && !isDraggingRef.current) return
+      isDraggingRef.current = true
+      orbitIdleTimerRef.current = 0
+      camYawRef.current -= dx * 0.0058
+      while (camYawRef.current > Math.PI) camYawRef.current -= Math.PI * 2
+      while (camYawRef.current < -Math.PI) camYawRef.current += Math.PI * 2
+      camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current + dy * 0.0048, 0.32, 0.98)
     }
     const onPointerUp = () => {
+      isPointerDownRef.current = false
       isDraggingRef.current = false
     }
     const onWheel = (e: WheelEvent) => {
       if (paused) return
       e.preventDefault()
-      camDistRef.current = THREE.MathUtils.clamp(camDistRef.current + e.deltaY * 0.012, 6.8, 25)
+      camDistRef.current = THREE.MathUtils.clamp(camDistRef.current + e.deltaY * 0.012, 7.5, 24)
     }
     const onDblClick = () => {
       camYawRef.current = 0
@@ -346,6 +358,13 @@ export function PlayerRover({
       const maxSpeed = isBoosting ? 24.5 : 15.5
 
       if (len > 0.06) {
+        if (!isPointerDownRef.current) {
+          orbitIdleTimerRef.current += dt
+          if (orbitIdleTimerRef.current > 0.45 && Math.abs(camYawRef.current) > 0.004) {
+            camYawRef.current = THREE.MathUtils.lerp(camYawRef.current, 0, Math.min(1, dt * 2.2))
+            camPitchRef.current = THREE.MathUtils.lerp(camPitchRef.current, 0.56, Math.min(1, dt * 2.0))
+          }
+        }
         const clampedMag = Math.min(1, len)
         const inX = mx / len
         const inZ = mz / len
@@ -373,7 +392,8 @@ export function PlayerRover({
       } else {
         const cur = body.linvel()
         isBraking = Math.hypot(cur.x, cur.z) > 1.2
-        body.setLinvel({ x: cur.x * 0.88, y: cur.y, z: cur.z * 0.88 }, true)
+        const damp = Math.exp(-6.5 * dt)
+        body.setLinvel({ x: cur.x * damp, y: cur.y, z: cur.z * damp }, true)
       }
     }
 
