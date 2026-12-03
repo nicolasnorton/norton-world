@@ -95,6 +95,9 @@ export default function App() {
   const [activeZoneId, setActiveZoneId] = useState<string | null>('courtyard')
   const [drawerZoneId, setDrawerZoneId] = useState<string | null>(null)
   const [mobileZonesOpen, setMobileZonesOpen] = useState(false)
+  const [foundSecrets, setFoundSecrets] = useState<string[]>([])
+  const [secretToast, setSecretToast] = useState<{ title: string; count: number } | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
 
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
   const boostRef = useRef(false)
@@ -108,8 +111,23 @@ export default function App() {
 
   useEffect(() => {
     return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
       soundEngine.dispose()
     }
+  }, [])
+
+  const handleSecretFound = useCallback((id: string, title: string) => {
+    setFoundSecrets((prev) => {
+      if (prev.includes(id)) return prev
+      const next = [...prev, id]
+      soundEngine.playEasterEggChime()
+      setSecretToast({ title, count: next.length })
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      toastTimerRef.current = window.setTimeout(() => {
+        setSecretToast(null)
+      }, 3600)
+      return next
+    })
   }, [])
 
   useEffect(() => {
@@ -187,14 +205,28 @@ export default function App() {
           timeOfDay={timeOfDay}
           resetPropsKey={resetPropsKey}
           activeZoneId={activeZoneId}
+          foundSecrets={foundSecrets}
           touchInputRef={touchInputRef}
           boostRef={boostRef}
           hopTriggerRef={hopTriggerRef}
           telemetryRef={telemetryRef}
           onZoneChange={handleZoneChange}
           onSelectZone={teleportToZone}
+          onSecretFound={handleSecretFound}
         />
       </Suspense>
+
+      {/* Easter Egg Discovery Toast */}
+      {secretToast && (
+        <div
+          role="status"
+          className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full world-glass border border-[#e7a95b]/70 text-xs font-semibold text-amber-100 shadow-2xl flex items-center gap-2 whitespace-nowrap animate-bounce"
+        >
+          <span className="text-[#fbbf24]">★</span>
+          <span>{secretToast.title}</span>
+          <span className="text-[#e7a95b] font-mono">({secretToast.count}/3)</span>
+        </div>
+      )}
 
       {/* Top HUD Bar */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex items-center justify-between gap-2">
@@ -206,7 +238,14 @@ export default function App() {
           <span className="w-2 h-2 rounded-full bg-[#e7a95b] shrink-0" />
           <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
           <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
-          <span className="text-[11px] text-slate-300 hidden md:inline">• WASD + Shift Boost + Space Hop • $50/hr</span>
+          <span className="text-[11px] text-slate-300 hidden md:inline">
+            • WASD • Drag Camera • Scroll Zoom • H Horn • $50/hr
+          </span>
+          {foundSecrets.length > 0 && (
+            <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#e7a95b]/20 text-[#fbbf24] text-[10px] font-mono font-semibold">
+              ★ {foundSecrets.length}/3
+            </span>
+          )}
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
@@ -352,7 +391,7 @@ export default function App() {
             World Controls &amp; Settings
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Desktop: Drive with <strong>WASD / Arrows</strong> and hold <strong>Shift</strong> to boost. Mobile: Use the analog thumbstick and <strong>Boost</strong> button, or tap the radar map to jump.
+            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, <strong>Space</strong> to hop, <strong>H</strong> to honk. Drag anywhere to orbit camera, scroll to zoom, and press <strong>C</strong> (or double-click) to reset camera. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
           </p>
 
           <div className="space-y-2.5 text-sm">

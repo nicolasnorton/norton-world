@@ -18,12 +18,14 @@ interface WorldSceneProps {
   timeOfDay: TimeOfDay
   resetPropsKey: number
   activeZoneId: string | null
+  foundSecrets: string[]
   touchInputRef: React.MutableRefObject<TouchVector>
   boostRef: React.MutableRefObject<boolean>
   hopTriggerRef: React.MutableRefObject<boolean>
   telemetryRef: React.MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
   onSelectZone: (zoneId: string) => void
+  onSecretFound: (id: string, title: string) => void
 }
 
 export function WorldScene({
@@ -34,12 +36,14 @@ export function WorldScene({
   timeOfDay,
   resetPropsKey,
   activeZoneId,
+  foundSecrets,
   touchInputRef,
   boostRef,
   hopTriggerRef,
   telemetryRef,
   onZoneChange,
   onSelectZone,
+  onSecretFound,
 }: WorldSceneProps) {
   return (
     <Canvas
@@ -57,17 +61,23 @@ export function WorldScene({
 
       <Physics gravity={[0, -22, 0]}>
         <IslandTerrain timeOfDay={timeOfDay} />
-        <InteractiveProps resetKey={resetPropsKey} />
+        <InteractiveProps
+          resetKey={resetPropsKey}
+          foundSecrets={foundSecrets}
+          onSecretFound={onSecretFound}
+        />
         <PlayerRover
           teleportTarget={teleportTarget}
           onTeleportComplete={onTeleportComplete}
           paused={paused}
           lowPower={lowPower}
+          timeOfDay={timeOfDay}
           touchInputRef={touchInputRef}
           boostRef={boostRef}
           hopTriggerRef={hopTriggerRef}
           telemetryRef={telemetryRef}
           onZoneChange={onZoneChange}
+          onSecretFound={onSecretFound}
         />
       </Physics>
 

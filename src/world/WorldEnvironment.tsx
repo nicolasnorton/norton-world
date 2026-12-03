@@ -426,6 +426,19 @@ export function WorldEnvironment({
           color={timeOfDay === 'twilight' ? '#f5d096' : '#fff5db'}
         />
       )}
+
+      {/* Glowing Amber Fireflies Over the Meadow at Twilight */}
+      {!lowPower && timeOfDay === 'twilight' && (
+        <Sparkles
+          count={85}
+          position={[0, 1.5, 0]}
+          scale={[58, 2.6, 58]}
+          size={3.2}
+          speed={0.45}
+          opacity={0.85}
+          color="#fde047"
+        />
+      )}
     </>
   )
 }

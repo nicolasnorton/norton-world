@@ -332,3 +332,66 @@ export function createCompassRoseTexture(): THREE.CanvasTexture {
   tex.anisotropy = 4
   return tex
 }
+
+export function createBeachBallTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = makeCanvas(512, 256)
+  if (ctx) {
+    const stripes = ['#fb7185', '#fffbeb', '#38bdf8', '#fbbf24', '#34d399', '#fffbeb']
+    const stripeW = 512 / stripes.length
+    stripes.forEach((col, idx) => {
+      ctx.fillStyle = col
+      ctx.fillRect(idx * stripeW, 0, stripeW + 1, 256)
+    })
+    // Crisp white polar caps + equatorial seam
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, 512, 34)
+    ctx.fillRect(0, 222, 512, 34)
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.moveTo(0, 34)
+    ctx.lineTo(512, 34)
+    ctx.moveTo(0, 222)
+    ctx.lineTo(512, 222)
+    ctx.stroke()
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+export function createRacingStripeTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = makeCanvas(256, 256)
+  if (ctx) {
+    // Rich terracotta-amber safari paint with subtle metallic gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, 256)
+    grad.addColorStop(0, '#f0b86b')
+    grad.addColorStop(0.5, '#e7a95b')
+    grad.addColorStop(1, '#c9853b')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 256, 256)
+
+    // Dual warm cream + dark graphite lower accent stripe
+    ctx.fillStyle = '#fef3c7'
+    ctx.fillRect(0, 146, 256, 22)
+    ctx.fillStyle = '#1e293b'
+    ctx.fillRect(0, 174, 256, 12)
+
+    // Crisp subtle door panel gap & fender crease
+    ctx.strokeStyle = 'rgba(69, 39, 14, 0.35)'
+    ctx.lineWidth = 3
+    ctx.strokeRect(4, 4, 248, 248)
+    ctx.beginPath()
+    ctx.moveTo(128, 12)
+    ctx.lineTo(128, 244)
+    ctx.stroke()
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+

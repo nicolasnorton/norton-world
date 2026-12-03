@@ -153,6 +153,14 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const isTwilight = timeOfDay === 'twilight'
   const grassAccent = isTwilight ? '#8ca89a' : '#dce8d5'
   const curbColor = isTwilight ? '#4c463a' : '#baa074'
+  const flameRef = useRef<THREE.Mesh>(null)
+
+  useFrame(({ clock }) => {
+    if (!flameRef.current) return
+    const t = clock.getElapsedTime()
+    flameRef.current.scale.y = 0.85 + Math.sin(t * 14) * 0.22
+    flameRef.current.scale.x = 0.92 + Math.cos(t * 11) * 0.14
+  })
 
   const plazaHintTex = useMemo(() => createPlazaHintTexture(), [])
   const meadowTex = useMemo(() => createMeadowTexture(timeOfDay), [timeOfDay])
@@ -448,6 +456,54 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           <meshStandardMaterial color={isTwilight ? '#3a464b' : '#768287'} roughness={0.94} />
         </mesh>
       ))}
+
+      {/* Cozy Northwest Beach Campfire & Striped Umbrella Nook */}
+      <group position={[-25, 0, 17]}>
+        {/* Ring of Firepit Stones */}
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const a = (i / 8) * Math.PI * 2
+          return (
+            <mesh key={`stone-${i}`} castShadow position={[Math.cos(a) * 0.72, 0.14, Math.sin(a) * 0.72]}>
+              <dodecahedronGeometry args={[0.2, 0]} />
+              <meshStandardMaterial color="#64748b" roughness={0.92} />
+            </mesh>
+          )
+        })}
+        {/* Crossed Timber Logs */}
+        <mesh castShadow position={[0, 0.14, 0]} rotation={[0.1, 0.5, Math.PI / 2]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.95, 8]} />
+          <meshStandardMaterial color="#5c3a21" roughness={0.9} />
+        </mesh>
+        <mesh castShadow position={[0, 0.16, 0]} rotation={[-0.1, -0.6, Math.PI / 2]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.95, 8]} />
+          <meshStandardMaterial color="#4a2e19" roughness={0.9} />
+        </mesh>
+        {/* Flickering Campfire Flame */}
+        <mesh ref={flameRef} position={[0, 0.44, 0]}>
+          <coneGeometry args={[0.24, 0.62, 8]} />
+          <meshStandardMaterial color="#fb923c" emissive="#f97316" emissiveIntensity={isTwilight ? 2.4 : 1.5} />
+        </mesh>
+        {/* Timber Seating Log Bench */}
+        <mesh castShadow receiveShadow position={[-1.9, 0.24, 0.4]} rotation={[Math.PI / 2, 0, 0.35]}>
+          <cylinderGeometry args={[0.22, 0.24, 2.2, 10]} />
+          <meshStandardMaterial color="#784b2a" roughness={0.88} />
+        </mesh>
+        {/* Striped Coastal Beach Umbrella */}
+        <group position={[1.6, 0, -1.3]}>
+          <mesh castShadow position={[0, 1.35, 0]}>
+            <cylinderGeometry args={[0.05, 0.06, 2.7, 8]} />
+            <meshStandardMaterial color="#fef3c7" roughness={0.6} />
+          </mesh>
+          <mesh castShadow position={[0, 2.58, 0]} rotation={[0.12, 0, 0.08]}>
+            <coneGeometry args={[1.65, 0.62, 8]} />
+            <meshStandardMaterial color="#ef4444" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 2.6, 0]} rotation={[0.12, Math.PI / 8, 0.08]}>
+            <coneGeometry args={[1.63, 0.61, 4]} />
+            <meshStandardMaterial color="#fffbeb" roughness={0.7} />
+          </mesh>
+        </group>
+      </group>
     </group>
   )
 }
