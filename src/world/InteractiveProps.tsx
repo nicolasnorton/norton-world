@@ -59,7 +59,7 @@ function StuntRingEasterEgg({ cleared }: { cleared: boolean }) {
   })
 
   return (
-    <group position={[6.8, 0, 4.9]} rotation={[0, -0.65, 0]}>
+    <group position={[11.4, 0, 8.6]} rotation={[0, -0.65, 0]}>
       <mesh ref={ringRef} position={[0, 2.8, 0]}>
         <torusGeometry args={[1.65, 0.12, 12, 32]} />
         <meshStandardMaterial
@@ -96,7 +96,7 @@ function PierEspressoEasterEgg({ found }: { found: boolean }) {
   })
 
   return (
-    <group position={[0, 0.15, 45.6]}>
+    <group position={[0, 0.15, 89.5]}>
       {/* Brass Trophy Pedestal */}
       <mesh castShadow receiveShadow position={[0, 0.35, 0]}>
         <cylinderGeometry args={[0.42, 0.5, 0.7, 14]} />
@@ -163,7 +163,7 @@ export function InteractiveProps({
   useFrame(() => {
     if (goalTriggeredRef.current || !beachBallRef.current || !onSecretFound) return
     const pos = beachBallRef.current.translation()
-    if (Math.hypot(pos.x - 13.5, pos.z - 10.5) < 2.2) {
+    if (Math.hypot(pos.x - 16.5, pos.z - 12.5) < 2.2) {
       goalTriggeredRef.current = true
       onSecretFound('beach-goal', 'Beach Ball Goal!')
     }
@@ -186,10 +186,10 @@ export function InteractiveProps({
 
       {/* Stackable Wooden Crates near CRM Workshop */}
       {[
-        [12.5, 0.55, -10.5],
-        [13.6, 0.55, -10.5],
-        [13.05, 1.5, -10.5],
-        [18.8, 0.55, -9.8],
+        [28, 0.55, -24],
+        [29.1, 0.55, -24],
+        [28.55, 1.5, -24],
+        [38, 0.55, -23],
       ].map((pos, idx) => (
         <RigidBody
           key={`crate-${idx}`}
@@ -207,9 +207,9 @@ export function InteractiveProps({
 
       {/* Knockable Traffic Cones with Reflective Collar Stripes near Lead Gen */}
       {[
-        [-12.2, 0.45, -10.2],
-        [-11.0, 0.45, -11.4],
-        [-13.4, 0.45, -11.6],
+        [-28.0, 0.45, -24.0],
+        [-26.8, 0.45, -25.2],
+        [-29.2, 0.45, -25.4],
       ].map((pos, idx) => (
         <RigidBody
           key={`cone-${idx}`}
@@ -244,7 +244,7 @@ export function InteractiveProps({
       </RigidBody>
 
       {/* Easter Egg 2 Target: Mini Soccer Goal near Southeast Meadow */}
-      <group position={[13.5, 0, 10.5]} rotation={[0, -0.78, 0]}>
+      <group position={[16.5, 0, 12.5]} rotation={[0, -0.78, 0]}>
         <mesh castShadow position={[-1.4, 0.85, 0]}>
           <cylinderGeometry args={[0.06, 0.06, 1.7, 10]} />
           <meshStandardMaterial color={goalScored ? '#34d399' : '#f8fafc'} emissive={goalScored ? '#10b981' : '#000000'} />

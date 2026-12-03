@@ -67,7 +67,7 @@ export function createMeadowTexture(timeOfDay: TimeOfDay): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(9, 9)
+  tex.repeat.set(18, 18)
   tex.anisotropy = 4
   return tex
 }
@@ -157,7 +157,7 @@ export function createSandTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(8, 8)
+  tex.repeat.set(16, 16)
   tex.anisotropy = 4
   return tex
 }

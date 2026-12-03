@@ -405,7 +405,7 @@ function ContactDockLighthouseAndBoat() {
       </group>
 
       {/* Bobbing Sailboat Moored Beside the Pier */}
-      <group ref={boatRef} position={[6.5, -0.52, 20]} rotation={[0, -0.45, 0]}>
+      <group ref={boatRef} position={[10, -0.52, 34]} rotation={[0, -0.45, 0]}>
         <mesh castShadow position={[0, 0.25, 0]}>
           <boxGeometry args={[1.7, 0.7, 3.8]} />
           <meshStandardMaterial color="#b45309" roughness={0.6} />
@@ -425,11 +425,11 @@ function ContactDockLighthouseAndBoat() {
         </mesh>
       </group>
       {/* Expanding Boat Wake Rings */}
-      <mesh ref={wake1Ref} position={[6.5, -0.42, 20]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={wake1Ref} position={[10, -0.42, 34]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[2.1, 2.32, 32]} />
         <meshBasicMaterial color="#e0f2fe" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <mesh ref={wake2Ref} position={[6.5, -0.42, 20]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={wake2Ref} position={[10, -0.42, 34]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[2.1, 2.32, 32]} />
         <meshBasicMaterial color="#bae6fd" transparent opacity={0.35} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>

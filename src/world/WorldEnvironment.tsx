@@ -115,11 +115,11 @@ uniform vec3 uSunColor;
 varying vec2 vWorldXZ;
 varying float vWave;
 void main() {
-  // Island footprint is a rounded square roughly 40 units half-extent
-  vec2 q = abs(vWorldXZ) - vec2(37.5, 37.5);
+  // Island footprint is a rounded square roughly 80 units half-extent
+  vec2 q = abs(vWorldXZ) - vec2(78.0, 78.0);
   float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
 
-  float depthFactor = smoothstep(0.0, 26.0, max(0.0, dist));
+  float depthFactor = smoothstep(0.0, 48.0, max(0.0, dist));
   vec3 base = mix(uShallow, uDeep, depthFactor);
 
   // Sunlit wave crest highlight
@@ -142,12 +142,12 @@ function DriftingClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const clouds = useMemo(
     () => [
-      { pos: [-45, 28, -55] as [number, number, number], scale: 1.4 },
-      { pos: [18, 32, -68] as [number, number, number], scale: 1.8 },
-      { pos: [58, 26, -34] as [number, number, number], scale: 1.3 },
-      { pos: [-62, 30, 12] as [number, number, number], scale: 1.5 },
-      { pos: [48, 29, 48] as [number, number, number], scale: 1.4 },
-      { pos: [-26, 33, 62] as [number, number, number], scale: 1.6 },
+      { pos: [-90, 48, -110] as [number, number, number], scale: 2.5 },
+      { pos: [36, 54, -128] as [number, number, number], scale: 3.1 },
+      { pos: [115, 44, -68] as [number, number, number], scale: 2.4 },
+      { pos: [-122, 50, 24] as [number, number, number], scale: 2.8 },
+      { pos: [96, 48, 96] as [number, number, number], scale: 2.6 },
+      { pos: [-52, 56, 124] as [number, number, number], scale: 2.9 },
     ],
     []
   )
@@ -184,12 +184,12 @@ function DistantArchipelago({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const peakColor = timeOfDay === 'twilight' ? '#172538' : timeOfDay === 'golden' ? '#6b7e8c' : '#5f8799'
   const peaks = useMemo(
     () => [
-      [-85, -1, -80, 16, 14],
-      [-55, -1, -95, 22, 18],
-      [68, -1, -88, 19, 15],
-      [96, -1, -48, 15, 11],
-      [-98, -1, 35, 18, 14],
-      [94, -1, 64, 21, 16],
+      [-168, -1, -162, 30, 26],
+      [-110, -1, -195, 38, 32],
+      [142, -1, -176, 34, 28],
+      [195, -1, -96, 28, 22],
+      [-196, -1, 72, 32, 26],
+      [188, -1, 132, 36, 30],
     ],
     []
   )
@@ -213,11 +213,11 @@ function SoaringSeagulls({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const birds = useMemo(
     () => [
-      { radius: 18, height: 15.5, speed: 0.24, phase: 0.2, flapOffset: 0.0 },
-      { radius: 22, height: 17.2, speed: 0.2, phase: 1.4, flapOffset: 1.3 },
-      { radius: 26, height: 14.4, speed: 0.27, phase: 2.7, flapOffset: 2.6 },
-      { radius: 15, height: 18.8, speed: 0.22, phase: 4.1, flapOffset: 3.9 },
-      { radius: 29, height: 16.3, speed: 0.18, phase: 5.3, flapOffset: 5.0 },
+      { radius: 32, height: 18.5, speed: 0.19, phase: 0.2, flapOffset: 0.0 },
+      { radius: 40, height: 21.2, speed: 0.16, phase: 1.4, flapOffset: 1.3 },
+      { radius: 48, height: 19.4, speed: 0.21, phase: 2.7, flapOffset: 2.6 },
+      { radius: 28, height: 23.8, speed: 0.18, phase: 4.1, flapOffset: 3.9 },
+      { radius: 56, height: 20.3, speed: 0.14, phase: 5.3, flapOffset: 5.0 },
     ],
     []
   )
@@ -352,27 +352,27 @@ export function WorldEnvironment({
   return (
     <>
       <color attach="background" args={[preset.fogColor]} />
-      <fog attach="fog" args={[preset.fogColor, 62, 165]} />
+      <fog attach="fog" args={[preset.fogColor, 115, 295]} />
 
       <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
       <directionalLight
-        position={preset.sunPos}
+        position={[preset.sunPos[0] * 1.4, preset.sunPos[1] * 1.5, preset.sunPos[2] * 1.4]}
         intensity={preset.sunIntensity}
         color={preset.sunColor}
         castShadow={!lowPower}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
-        shadow-camera-left={-44}
-        shadow-camera-right={44}
-        shadow-camera-top={44}
-        shadow-camera-bottom={-44}
+        shadow-camera-left={-88}
+        shadow-camera-right={88}
+        shadow-camera-top={88}
+        shadow-camera-bottom={-88}
         shadow-camera-near={5}
-        shadow-camera-far={130}
+        shadow-camera-far={220}
       />
 
       {/* Gradient Sky Dome */}
       <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[190, 28, 18]} />
+        <sphereGeometry args={[340, 28, 18]} />
         <shaderMaterial
           vertexShader={SKY_VERT}
           fragmentShader={SKY_FRAG}
@@ -383,12 +383,12 @@ export function WorldEnvironment({
       </mesh>
 
       {/* Sun / Moon Disc + Additive Halo */}
-      <group position={[preset.sunPos[0] * 2.2, preset.sunPos[1] * 2.0, preset.sunPos[2] * 2.2]}>
+      <group position={[preset.sunPos[0] * 3.8, preset.sunPos[1] * 3.4, preset.sunPos[2] * 3.8]}>
         <mesh>
-          <sphereGeometry args={[4.8, 20, 20]} />
+          <sphereGeometry args={[7.8, 20, 20]} />
           <meshBasicMaterial color={preset.sunDiscColor} />
         </mesh>
-        <sprite scale={[32, 32, 1]}>
+        <sprite scale={[52, 52, 1]}>
           <spriteMaterial
             map={sunHaloTex}
             color={preset.sunColor}
@@ -406,7 +406,7 @@ export function WorldEnvironment({
 
       {/* Animated Coastal Ocean */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]}>
-        <planeGeometry args={[320, 320, lowPower ? 16 : 64, lowPower ? 16 : 64]} />
+        <planeGeometry args={[640, 640, lowPower ? 16 : 64, lowPower ? 16 : 64]} />
         <shaderMaterial
           vertexShader={WATER_VERT}
           fragmentShader={WATER_FRAG}
@@ -418,8 +418,8 @@ export function WorldEnvironment({
       {/* Warm sunlit floating motes */}
       {!lowPower && (
         <Sparkles
-          count={65}
-          scale={[70, 12, 70]}
+          count={95}
+          scale={[132, 12, 132]}
           size={1.8}
           speed={0.25}
           opacity={timeOfDay === 'twilight' ? 0.55 : 0.35}
@@ -430,9 +430,9 @@ export function WorldEnvironment({
       {/* Glowing Amber Fireflies Over the Meadow at Twilight */}
       {!lowPower && timeOfDay === 'twilight' && (
         <Sparkles
-          count={85}
+          count={120}
           position={[0, 1.5, 0]}
-          scale={[58, 2.6, 58]}
+          scale={[124, 2.8, 124]}
           size={3.2}
           speed={0.45}
           opacity={0.85}

@@ -24,15 +24,15 @@ export function Minimap({ telemetryRef, activeZoneId, onTeleportZone }: MinimapP
     canvas.height = size * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const worldHalf = 42
+    const worldHalf = 86
     const toMap = (v: number) => size / 2 + (v / worldHalf) * (size * 0.44)
 
     function draw() {
       ctx!.clearRect(0, 0, size, size)
 
       // Island silhouette
-      const ix = toMap(-36)
-      const iw = toMap(36) - ix
+      const ix = toMap(-72)
+      const iw = toMap(72) - ix
       ctx!.fillStyle = 'rgba(72, 114, 70, 0.55)'
       ctx!.strokeStyle = 'rgba(230, 207, 158, 0.45)'
       ctx!.lineWidth = 1.5
@@ -103,8 +103,8 @@ export function Minimap({ telemetryRef, activeZoneId, onTeleportZone }: MinimapP
     const rect = e.currentTarget.getBoundingClientRect()
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) / 0.44
     const nz = ((e.clientY - rect.top) / rect.height - 0.5) / 0.44
-    const wx = nx * 42
-    const wz = nz * 42
+    const wx = nx * 86
+    const wz = nz * 86
 
     let closest = ZONES[0]
     let bestDist = Infinity

@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { ZONES, type TimeOfDay } from '../data/worldData'
 import type { RoverTelemetry } from './PlayerRover'
 
-const TUFT_COUNT = 3200
-const FLOWER_COUNT = 320
+const TUFT_COUNT = 4800
+const FLOWER_COUNT = 520
 
 const GRASS_VERT = /* glsl */ `
 uniform float uTime;
@@ -309,8 +309,8 @@ export function GrassField({
     let attempts = 0
     while (tufts.length < TUFT_COUNT && attempts < TUFT_COUNT * 4) {
       attempts += 1
-      const x = (rand() - 0.5) * 67
-      const z = (rand() - 0.5) * 67
+      const x = (rand() - 0.5) * 136
+      const z = (rand() - 0.5) * 136
       if (!isClearMeadowPoint(x, z)) continue
       tufts.push({
         x,
@@ -324,8 +324,8 @@ export function GrassField({
     attempts = 0
     while (flowers.length < FLOWER_COUNT && attempts < FLOWER_COUNT * 6) {
       attempts += 1
-      const x = (rand() - 0.5) * 65
-      const z = (rand() - 0.5) * 65
+      const x = (rand() - 0.5) * 132
+      const z = (rand() - 0.5) * 132
       if (!isClearMeadowPoint(x, z)) continue
       flowers.push({
         x,

@@ -35,8 +35,8 @@ function SpeedTelemetryPill({
     const tick = () => {
       const spd = telemetryRef.current.speed
       const kmh = Math.round(spd * 3.4)
-      const pct = Math.min(100, Math.round((spd / 19.2) * 100))
-      const boosting = boostRef.current || spd > 13.4
+      const pct = Math.min(100, Math.round((spd / 24.5) * 100))
+      const boosting = boostRef.current || spd > 16.5
 
       if (speedTextRef.current) {
         speedTextRef.current.textContent = `${kmh}`

@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { RigidBody, type RapierRigidBody } from '@react-three/rapier'
+import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { ZONES, type TimeOfDay } from '../data/worldData'
@@ -261,6 +261,10 @@ export function PlayerRover({
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return
+      }
       keys.current[e.code] = true
       if (e.code === 'KeyR' && bodyRef.current && !paused) {
         bodyRef.current.setTranslation({ x: 0, y: 1.5, z: 4.5 }, true)
@@ -280,11 +284,16 @@ export function PlayerRover({
     const up = (e: KeyboardEvent) => {
       keys.current[e.code] = false
     }
+    const clearKeys = () => {
+      keys.current = {}
+    }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
+    window.addEventListener('blur', clearKeys)
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clearKeys)
     }
   }, [paused, size.width, size.height])
 
@@ -334,12 +343,19 @@ export function PlayerRover({
       }
 
       const len = Math.hypot(mx, mz)
-      const maxSpeed = isBoosting ? 19.2 : 12.6
+      const maxSpeed = isBoosting ? 24.5 : 15.5
 
       if (len > 0.06) {
         const clampedMag = Math.min(1, len)
-        const nx = mx / len
-        const nz = mz / len
+        const inX = mx / len
+        const inZ = mz / len
+
+        // Transform input by camera orbit yaw so steering always matches screen perspective
+        const cosY = Math.cos(camYawRef.current)
+        const sinY = Math.sin(camYawRef.current)
+        const nx = inX * cosY + inZ * sinY
+        const nz = -inX * sinY + inZ * cosY
+
         const targetSpeed = maxSpeed * clampedMag
         const cur = body.linvel()
         const vx = THREE.MathUtils.lerp(cur.x, nx * targetSpeed, Math.min(1, dt * 8.5))
@@ -352,6 +368,8 @@ export function PlayerRover({
         while (diff < -Math.PI) diff += Math.PI * 2
         turnDelta = diff
         yawRef.current += diff * Math.min(1, dt * 10)
+        while (yawRef.current > Math.PI) yawRef.current -= Math.PI * 2
+        while (yawRef.current < -Math.PI) yawRef.current += Math.PI * 2
       } else {
         const cur = body.linvel()
         isBraking = Math.hypot(cur.x, cur.z) > 1.2
@@ -378,7 +396,7 @@ export function PlayerRover({
       body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     }
 
-    soundEngine.updateEngine(horizSpeed / 12.6, isBoosting)
+    soundEngine.updateEngine(horizSpeed / 15.5, isBoosting)
 
     // Front wheel steering pivot + dynamic chassis roll/pitch/suspension bounce
     const targetSteer = THREE.MathUtils.clamp(turnDelta * 0.65, -0.45, 0.45)
@@ -540,14 +558,14 @@ export function PlayerRover({
       if (
         !discoveredRef.current.has('stunt-ring') &&
         curPos.y > 1.35 &&
-        Math.hypot(curPos.x - 6.8, curPos.y - 2.8, curPos.z - 4.9) < 2.6
+        Math.hypot(curPos.x - 11.4, curPos.y - 2.8, curPos.z - 8.6) < 2.8
       ) {
         discoveredRef.current.add('stunt-ring')
         onSecretFound('stunt-ring', 'Stunt Ring Cleared!')
       }
       if (
         !discoveredRef.current.has('pier-espresso') &&
-        Math.hypot(curPos.x - 0, curPos.z - 45.6) < 2.8
+        Math.hypot(curPos.x - 0, curPos.z - 89.5) < 3.0
       ) {
         discoveredRef.current.add('pier-espresso')
         onSecretFound('pier-espresso', 'Pier Espresso Found!')
@@ -562,11 +580,12 @@ export function PlayerRover({
       <RigidBody
         ref={bodyRef}
         position={[0, 1.3, 4.5]}
-        colliders="cuboid"
+        colliders={false}
         mass={1.35}
         linearDamping={0.45}
         enabledRotations={[false, false, false]}
       >
+        <CuboidCollider args={[0.92, 0.56, 1.28]} position={[0, 0.62, 0]} />
         <group ref={yawGroupRef}>
           <group ref={chassisTiltRef}>
             {/* Armored Skid Chassis & Angled Front Bash-Plate */}
@@ -884,11 +903,11 @@ export function PlayerRover({
               />
             </mesh>
             {/* Left & Right Amber Turn Blinkers */}
-            <mesh position={[-0.72, 0.62, -1.14]}>
+            <mesh position={[0.72, 0.62, -1.14]}>
               <boxGeometry args={[0.14, 0.12, 0.06]} />
               <meshStandardMaterial ref={leftBlinkerMatRef} color="#fbbf24" emissive="#f59e0b" emissiveIntensity={0.1} />
             </mesh>
-            <mesh position={[0.72, 0.62, -1.14]}>
+            <mesh position={[-0.72, 0.62, -1.14]}>
               <boxGeometry args={[0.14, 0.12, 0.06]} />
               <meshStandardMaterial ref={rightBlinkerMatRef} color="#fbbf24" emissive="#f59e0b" emissiveIntensity={0.1} />
             </mesh>

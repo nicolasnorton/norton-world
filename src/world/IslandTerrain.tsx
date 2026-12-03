@@ -184,50 +184,78 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const trees = useMemo(
     () => [
-      { x: -31, z: -28, s: 1.15 },
-      { x: -27, z: -31, s: 0.9 },
-      { x: -32, z: -8, s: 1.05 },
-      { x: -31, z: 19, s: 1.2 },
-      { x: -27, z: 29, s: 0.95 },
-      { x: 29, z: -29, s: 1.25 },
-      { x: 32, z: -16, s: 0.95 },
-      { x: 31, z: 16, s: 1.1 },
-      { x: 28, z: 28, s: 1.0 },
-      { x: -8, z: -31, s: 1.1 },
-      { x: 10, z: -31, s: 0.95 },
-      { x: 22, z: -26, s: 1.05 },
-      { x: -22, z: 29, s: 1.15 },
-      { x: 20, z: 30, s: 0.95 },
-      { x: -9, z: 13, s: 0.85 },
-      { x: 9, z: -9, s: 0.9 },
+      { x: -62, z: -56, s: 1.2 },
+      { x: -54, z: -62, s: 0.95 },
+      { x: -64, z: -18, s: 1.1 },
+      { x: -62, z: 36, s: 1.25 },
+      { x: -54, z: 58, s: 1.0 },
+      { x: 58, z: -58, s: 1.28 },
+      { x: 64, z: -32, s: 0.95 },
+      { x: 62, z: 32, s: 1.15 },
+      { x: 56, z: 56, s: 1.05 },
+      { x: -16, z: -62, s: 1.15 },
+      { x: 20, z: -62, s: 0.98 },
+      { x: 44, z: -52, s: 1.1 },
+      { x: -44, z: 58, s: 1.2 },
+      { x: 40, z: 60, s: 1.0 },
+      { x: -14, z: 18, s: 0.9 },
+      { x: 14, z: -14, s: 0.95 },
+      { x: -46, z: -20, s: 1.08 },
+      { x: -32, z: -48, s: 1.12 },
+      { x: 18, z: -42, s: 1.0 },
+      { x: 48, z: -16, s: 1.15 },
+      { x: 52, z: 22, s: 1.02 },
+      { x: -56, z: 6, s: 0.95 },
+      { x: -24, z: 46, s: 1.15 },
+      { x: 22, z: 52, s: 1.05 },
+      { x: -66, z: -38, s: 1.05 },
+      { x: 66, z: -46, s: 1.12 },
+      { x: -65, z: 48, s: 1.0 },
+      { x: 64, z: 46, s: 1.15 },
+      { x: -36, z: 34, s: 0.95 },
+      { x: 36, z: 22, s: 0.92 },
+      { x: -18, z: -36, s: 1.02 },
+      { x: 26, z: -16, s: 0.9 },
+      { x: -28, z: 16, s: 0.92 },
+      { x: 12, z: 32, s: 0.96 },
     ],
     []
   )
 
   const bushes = useMemo(
     () => [
-      [-6.5, -9.5, '#fb7185'],
-      [7.5, -11.2, '#f59e0b'],
-      [-11.2, 4.5, '#f472b6'],
-      [11.5, 3.2, '#34d399'],
-      [-5.5, 16.2, '#f97316'],
-      [6.2, 14.8, '#a78bfa'],
+      [-9.5, -13.5, '#fb7185'],
+      [11.5, -15.2, '#f59e0b'],
+      [-15.2, 7.5, '#f472b6'],
+      [15.5, 5.2, '#34d399'],
+      [-9.5, 24.2, '#f97316'],
+      [10.2, 22.8, '#a78bfa'],
+      [-28.0, -18.0, '#fb7185'],
+      [28.0, -14.0, '#34d399'],
+      [-36.0, 26.0, '#f59e0b'],
+      [38.0, 24.0, '#f472b6'],
+      [-18.0, -48.0, '#a78bfa'],
+      [22.0, -48.0, '#fb7185'],
     ] as [number, number, string][],
     []
   )
 
   const shorelineRocks = useMemo(
     () => [
-      [-37, -24, 1.5],
-      [-37, 4, 1.3],
-      [-36, 26, 1.7],
-      [37, -21, 1.6],
-      [37, 15, 1.4],
-      [35, 32, 1.6],
-      [-18, -37, 1.4],
-      [14, -37, 1.7],
-      [-15, 37, 1.3],
-      [17, 37, 1.5],
+      [-76, -48, 2.2],
+      [-77, 8, 1.9],
+      [-75, 52, 2.4],
+      [76, -42, 2.3],
+      [77, 28, 2.1],
+      [74, 62, 2.4],
+      [-38, -77, 2.1],
+      [30, -77, 2.5],
+      [-32, 77, 2.0],
+      [34, 77, 2.2],
+      [-76, -18, 1.8],
+      [76, -8, 1.9],
+      [-12, -77, 2.0],
+      [56, -75, 2.2],
     ],
     []
   )
@@ -236,13 +264,19 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     <group>
       {/* Main Island & Timber Pier Physics Colliders */}
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[36, 0.5, 36]} position={[0, -0.5, 0]} />
-        <CuboidCollider args={[40, 0.4, 40]} position={[0, -0.7, 0]} />
-        <CuboidCollider args={[2.8, 0.25, 8]} position={[0, -0.15, 39]} />
+        <CuboidCollider args={[72, 0.5, 72]} position={[0, -0.5, 0]} />
+        <CuboidCollider args={[80, 0.4, 80]} position={[0, -0.7, 0]} />
+        <CuboidCollider args={[2.8, 0.25, 9]} position={[0, -0.15, 82]} />
       </RigidBody>
 
-      {/* Playable Wooden Stunt Ramp */}
-      <RigidBody type="fixed" position={[9.2, 0.38, 7.2]} rotation={[-0.24, -0.65, 0]}>
+      {/* Playable Wooden Stunt Ramps */}
+      <RigidBody type="fixed" position={[14, 0.38, 11]} rotation={[-0.24, -0.65, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[3.4, 0.3, 4.6]} />
+          <meshStandardMaterial map={rampTex} roughness={0.72} />
+        </mesh>
+      </RigidBody>
+      <RigidBody type="fixed" position={[-24, 0.38, -10]} rotation={[-0.24, 0.75, 0]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[3.4, 0.3, 4.6]} />
           <meshStandardMaterial map={rampTex} roughness={0.72} />
@@ -251,7 +285,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
       {/* Sandy Beach Base */}
       <mesh receiveShadow position={[0, -0.62, 0]}>
-        <boxGeometry args={[79, 0.64, 79]} />
+        <boxGeometry args={[160, 0.64, 160]} />
         <meshStandardMaterial
           map={sandTex}
           color={isTwilight ? '#9a8e74' : '#ffffff'}
@@ -261,16 +295,16 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
       {/* Lush Sunlit Meadow Platform */}
       <mesh receiveShadow position={[0, -0.22, 0]}>
-        <boxGeometry args={[71.5, 0.44, 71.5]} />
+        <boxGeometry args={[144, 0.44, 144]} />
         <meshStandardMaterial map={meadowTex} color="#ffffff" roughness={0.88} />
       </mesh>
 
       {/* Subtle Raised Meadow Contours */}
       {[
-        [-24, -26, 10, 9],
-        [25, -24, 9, 10],
-        [-26, 24, 10, 8],
-        [25, 25, 9, 9],
+        [-48, -50, 20, 18],
+        [50, -48, 18, 20],
+        [-52, 46, 20, 16],
+        [48, 50, 18, 18],
       ].map(([cx, cz, w, d], i) => (
         <mesh key={`mound-${i}`} receiveShadow position={[cx, 0.08, cz]}>
           <boxGeometry args={[w, 0.16, d]} />
@@ -359,16 +393,16 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       })}
 
       {/* Timber Pier Extending South from Contact Dock */}
-      <group position={[0, 0, 39]}>
+      <group position={[0, 0, 82]}>
         <mesh receiveShadow castShadow position={[0, 0.02, 0]}>
-          <boxGeometry args={[5.4, 0.22, 16]} />
+          <boxGeometry args={[5.4, 0.22, 18]} />
           <meshStandardMaterial
             map={woodTex}
             color={isTwilight ? '#8c694b' : '#ffffff'}
             roughness={0.86}
           />
         </mesh>
-        {[-6.5, -2.5, 1.5, 5.5].map((pz, idx) => (
+        {[-7.5, -2.5, 2.5, 7.5].map((pz, idx) => (
           <group key={`piling-${idx}`}>
             <mesh castShadow position={[-2.4, -0.4, pz]}>
               <cylinderGeometry args={[0.22, 0.24, 1.5, 10]} />
@@ -458,7 +492,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       ))}
 
       {/* Cozy Northwest Beach Campfire & Striped Umbrella Nook */}
-      <group position={[-25, 0, 17]}>
+      <group position={[-54, 0, 38]}>
         {/* Ring of Firepit Stones */}
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
           const a = (i / 8) * Math.PI * 2
