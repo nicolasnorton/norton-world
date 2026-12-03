@@ -1,8 +1,12 @@
+export type TimeOfDay = 'golden' | 'day' | 'twilight'
+
 export interface ZoneDef {
   id: string
   name: string
+  shortName: string
   subtitle: string
   position: [number, number, number]
+  radius: number
   color: string
   description: string
 }
@@ -23,8 +27,10 @@ export const ZONES: ZoneDef[] = [
   {
     id: 'courtyard',
     name: 'Landing Courtyard',
+    shortName: 'Courtyard',
     subtitle: 'Nicolás Norton • Ecuador → US SMBs',
     position: [0, 0, 0],
+    radius: 7.0,
     color: '#e7a95b',
     description:
       'Ecuador-based builder helping US small businesses with lead generation, CRM, Google & Meta ads, websites, and AI implementation ($50/hour).',
@@ -32,50 +38,68 @@ export const ZONES: ZoneDef[] = [
   {
     id: 'leadgen',
     name: 'Lead Gen Boulevard',
+    shortName: 'Lead Gen',
     subtitle: 'Speed-to-Lead & Intake',
     position: [-16, 0, -14],
+    radius: 6.5,
     color: '#f59e0b',
-    description: 'Landing pages wired to instant SMS, email, and 30-minute estimate booking.',
+    description:
+      'Landing pages wired to instant SMS, email, and 30-minute estimate booking so new leads never wait.',
   },
   {
     id: 'crm',
     name: 'CRM Workshop',
+    shortName: 'CRM',
     subtitle: 'GoHighLevel & HubSpot',
     position: [16, 0, -14],
+    radius: 6.5,
     color: '#38bdf8',
-    description: 'Clean pipeline stages, missed-call text-back, and calendar routing.',
+    description:
+      'Clean pipeline stages (New, Qualified, Booked), missed-call text-back, and calendar routing.',
   },
   {
     id: 'ads',
     name: 'Ads Billboard Valley',
+    shortName: 'Ads',
     subtitle: 'Google & Meta Reporting',
     position: [22, 0, 4],
+    radius: 6.5,
     color: '#34d399',
-    description: 'Spend, leads, and cost per qualified lead tracked cleanly without invented numbers.',
+    description:
+      'Spend, leads, and cost per qualified lead tracked cleanly with transparent Example data separation.',
   },
   {
     id: 'atelier',
     name: 'Website Atelier',
+    shortName: 'Atelier',
     subtitle: 'Fast Static & Product Builds',
     position: [-20, 0, 8],
+    radius: 7.5,
     color: '#fb7185',
-    description: 'React, TypeScript, Vite, and Tailwind sites built for clarity and conversion.',
+    description:
+      'React, TypeScript, Vite, and Tailwind sites built for clarity, craft, and conversion.',
   },
   {
     id: 'ailab',
     name: 'AI Lab',
+    shortName: 'AI Lab',
     subtitle: 'KB-Grounded Receptionists',
     position: [14, 0, 18],
+    radius: 6.5,
     color: '#a78bfa',
-    description: 'Fixed knowledge-base assistants with 911 guardrails and human handoff tasks.',
+    description:
+      'Fixed knowledge-base assistants with 911 safety guardrails and human handoff tasks.',
   },
   {
     id: 'dock',
     name: 'Contact Dock',
+    shortName: 'Contact',
     subtitle: '$50/hour • GHL-Backed Form',
     position: [0, 0, 22],
+    radius: 7.0,
     color: '#f97316',
-    description: 'Send a project inquiry or open the plain HTML fallback.',
+    description:
+      'Send a project inquiry directly into GoHighLevel or explore the HTML portfolio view.',
   },
 ]
 

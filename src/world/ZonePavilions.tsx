@@ -1,0 +1,400 @@
+import { Html } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { ZONES } from '../data/worldData'
+
+function createBillboardTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#0f171e'
+    ctx.fillRect(0, 0, 512, 256)
+
+    // Subtle border
+    ctx.strokeStyle = '#34d399'
+    ctx.lineWidth = 4
+    ctx.strokeRect(10, 10, 492, 236)
+
+    ctx.fillStyle = '#34d399'
+    ctx.font = 'bold 20px sans-serif'
+    ctx.fillText('RIDGELINE INSIGHTS • EXAMPLE DATA', 28, 48)
+
+    ctx.fillStyle = '#e2e8f0'
+    ctx.font = 'bold 28px sans-serif'
+    ctx.fillText('CPQL = Spend ÷ Qualified Leads', 28, 88)
+
+    // Graphic comparison bars
+    const bars = [
+      { label: 'Google Ads', w: 280, color: '#38bdf8' },
+      { label: 'Meta Ads', w: 230, color: '#34d399' },
+      { label: 'GA4 Demo', w: 150, color: '#f59e0b' },
+    ]
+    bars.forEach((b, i) => {
+      const y = 122 + i * 38
+      ctx.fillStyle = '#94a3b8'
+      ctx.font = '16px sans-serif'
+      ctx.fillText(b.label, 28, y + 16)
+      ctx.fillStyle = b.color
+      ctx.fillRect(150, y, b.w, 20)
+    })
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function ZoneActivationPad({
+  color,
+  radius,
+  active,
+}: {
+  color: string
+  radius: number
+  active: boolean
+}) {
+  const ringRef = useRef<THREE.Mesh>(null)
+
+  useFrame(({ clock }) => {
+    if (!ringRef.current) return
+    const pulse = active
+      ? 1.04 + Math.sin(clock.getElapsedTime() * 5) * 0.04
+      : 1.0 + Math.sin(clock.getElapsedTime() * 1.8) * 0.02
+    ringRef.current.scale.set(pulse, pulse, 1)
+  })
+
+  return (
+    <group>
+      <mesh position={[0, 0.04, 0]} receiveShadow>
+        <cylinderGeometry args={[radius * 0.72, radius * 0.76, 0.08, 36]} />
+        <meshStandardMaterial color={color} opacity={active ? 0.28 : 0.14} transparent roughness={0.5} />
+      </mesh>
+      <mesh ref={ringRef} position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[radius * 0.68, radius * 0.73, 40]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={active ? 1.5 : 0.7}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+function LeadGenPavilion() {
+  const dishRef = useRef<THREE.Group>(null)
+  useFrame((_, delta) => {
+    if (dishRef.current) dishRef.current.rotation.y += delta * 0.85
+  })
+
+  return (
+    <group position={[0, 0, -4.5]}>
+      {/* Dispatch Deck */}
+      <mesh castShadow receiveShadow position={[0, 0.25, 0]}>
+        <boxGeometry args={[5.4, 0.5, 3.6]} />
+        <meshStandardMaterial color="#1f2937" roughness={0.65} />
+      </mesh>
+      {/* Amber Roof Canopy */}
+      <mesh castShadow position={[0, 2.7, 0]}>
+        <boxGeometry args={[5.8, 0.25, 4.0]} />
+        <meshStandardMaterial color="#f59e0b" roughness={0.35} />
+      </mesh>
+      {/* 4 Columns */}
+      {[
+        [-2.3, 1.45, -1.4],
+        [2.3, 1.45, -1.4],
+        [-2.3, 1.45, 1.4],
+        [2.3, 1.45, 1.4],
+      ].map((p, idx) => (
+        <mesh key={idx} castShadow position={p as [number, number, number]}>
+          <cylinderGeometry args={[0.14, 0.14, 2.3, 10]} />
+          <meshStandardMaterial color="#e5e7eb" roughness={0.4} />
+        </mesh>
+      ))}
+      {/* Rotating Radar Dish */}
+      <group ref={dishRef} position={[0, 3.25, 0]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.12, 0.16, 0.7, 8]} />
+          <meshStandardMaterial color="#9ca3af" />
+        </mesh>
+        <mesh castShadow position={[0, 0.45, 0.2]} rotation={[Math.PI / 3, 0, 0]}>
+          <coneGeometry args={[0.85, 0.5, 14, 1, true]} />
+          <meshStandardMaterial color="#fde68a" side={THREE.DoubleSide} roughness={0.3} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+function CrmWorkshopPavilion() {
+  const stageColors = ['#38bdf8', '#f59e0b', '#34d399']
+  return (
+    <group position={[0, 0, -4.5]}>
+      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
+        <boxGeometry args={[6.8, 0.4, 3.4]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.7} />
+      </mesh>
+      {/* 3 Pipeline Stage Arches: New, Qualified, Booked */}
+      {[-2.1, 0, 2.1].map((x, idx) => (
+        <group key={idx} position={[x, 0.4, 0]}>
+          <mesh castShadow position={[-0.6, 1.3, 0]}>
+            <boxGeometry args={[0.24, 2.6, 0.24]} />
+            <meshStandardMaterial color="#cbd5e1" />
+          </mesh>
+          <mesh castShadow position={[0.6, 1.3, 0]}>
+            <boxGeometry args={[0.24, 2.6, 0.24]} />
+            <meshStandardMaterial color="#cbd5e1" />
+          </mesh>
+          <mesh castShadow position={[0, 2.6, 0]}>
+            <boxGeometry args={[1.55, 0.28, 0.34]} />
+            <meshStandardMaterial
+              color={stageColors[idx]}
+              emissive={stageColors[idx]}
+              emissiveIntensity={0.45}
+            />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+function AdsBillboardPavilion() {
+  const tex = useMemo(() => createBillboardTexture(), [])
+  useEffect(() => () => tex.dispose(), [tex])
+
+  return (
+    <group position={[3.8, 0, -3.5]} rotation={[0, -Math.PI / 4, 0]}>
+      {/* Twin Support Pillars */}
+      <mesh castShadow position={[-2.2, 1.9, 0]}>
+        <cylinderGeometry args={[0.18, 0.22, 3.8, 10]} />
+        <meshStandardMaterial color="#334155" />
+      </mesh>
+      <mesh castShadow position={[2.2, 1.9, 0]}>
+        <cylinderGeometry args={[0.18, 0.22, 3.8, 10]} />
+        <meshStandardMaterial color="#334155" />
+      </mesh>
+      {/* Billboard Frame */}
+      <mesh castShadow position={[0, 3.6, 0]}>
+        <boxGeometry args={[6.4, 3.2, 0.32]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.5} />
+      </mesh>
+      {/* Canvas Chart Surface */}
+      <mesh position={[0, 3.6, 0.18]}>
+        <planeGeometry args={[6.0, 2.9]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
+    </group>
+  )
+}
+
+function AtelierGalleryPavilion() {
+  const pedestals = [
+    { x: -3.2, z: -4.2, color: '#fb7185' },
+    { x: -1.1, z: -4.8, color: '#f472b6' },
+    { x: 1.1, z: -4.8, color: '#fb923c' },
+    { x: 3.2, z: -4.2, color: '#e7a95b' },
+  ]
+  return (
+    <group>
+      {/* Curved Timber & Glass Gallery Canopy */}
+      <mesh castShadow receiveShadow position={[0, 0.18, -4.6]}>
+        <boxGeometry args={[8.6, 0.36, 3.2]} />
+        <meshStandardMaterial color="#27272a" roughness={0.65} />
+      </mesh>
+      <mesh castShadow position={[0, 3.3, -4.6]}>
+        <boxGeometry args={[8.8, 0.22, 3.4]} />
+        <meshStandardMaterial color="#d4a373" roughness={0.55} />
+      </mesh>
+      {[-3.9, 3.9].map((px, idx) => (
+        <mesh key={idx} castShadow position={[px, 1.75, -5.8]}>
+          <boxGeometry args={[0.25, 3.0, 0.25]} />
+          <meshStandardMaterial color="#e4e4e7" />
+        </mesh>
+      ))}
+      {/* 4 Illuminated Exhibition Pedestals for Real Client Projects */}
+      {pedestals.map((p, idx) => (
+        <group key={idx} position={[p.x, 0.36, p.z]}>
+          <mesh castShadow position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.38, 0.44, 0.9, 14]} />
+            <meshStandardMaterial color="#f4f4f5" roughness={0.4} />
+          </mesh>
+          <mesh castShadow position={[0, 1.25, 0]} rotation={[0.4, idx * 0.8, 0.2]}>
+            <octahedronGeometry args={[0.32, 0]} />
+            <meshStandardMaterial color={p.color} emissive={p.color} emissiveIntensity={0.65} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+function AiLabGeodesicPavilion() {
+  const coreRef = useRef<THREE.Mesh>(null)
+  useFrame(({ clock }, delta) => {
+    if (!coreRef.current) return
+    coreRef.current.rotation.y += delta * 0.9
+    coreRef.current.position.y = 1.9 + Math.sin(clock.getElapsedTime() * 2.1) * 0.22
+  })
+
+  return (
+    <group position={[0, 0, -4.6]}>
+      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[3.4, 3.7, 0.4, 24]} />
+        <meshStandardMaterial color="#1e1b4b" roughness={0.6} />
+      </mesh>
+      {/* Translucent Wireframe Geodesic Dome */}
+      <mesh position={[0, 1.8, 0]}>
+        <icosahedronGeometry args={[2.6, 1]} />
+        <meshStandardMaterial color="#c4b5fd" wireframe />
+      </mesh>
+      <mesh position={[0, 1.8, 0]}>
+        <icosahedronGeometry args={[2.52, 1]} />
+        <meshStandardMaterial color="#7c3aed" opacity={0.14} transparent roughness={0.2} />
+      </mesh>
+      {/* Floating Core */}
+      <mesh ref={coreRef} position={[0, 1.9, 0]}>
+        <octahedronGeometry args={[0.68, 0]} />
+        <meshStandardMaterial color="#ddd6fe" emissive="#a78bfa" emissiveIntensity={1.4} />
+      </mesh>
+    </group>
+  )
+}
+
+function ContactDockLighthouseAndBoat() {
+  const beamRef = useRef<THREE.Group>(null)
+  const boatRef = useRef<THREE.Group>(null)
+
+  useFrame(({ clock }, delta) => {
+    if (beamRef.current) {
+      beamRef.current.rotation.y += delta * 1.05
+    }
+    if (boatRef.current) {
+      const t = clock.getElapsedTime()
+      boatRef.current.position.y = -0.52 + Math.sin(t * 1.4) * 0.08
+      boatRef.current.rotation.z = Math.sin(t * 1.1) * 0.04
+      boatRef.current.rotation.x = Math.cos(t * 0.9) * 0.03
+    }
+  })
+
+  return (
+    <group>
+      {/* Striped Coastal Lighthouse visible in Contact Dock frame */}
+      <group position={[-7.8, 0, -1.8]}>
+        <mesh castShadow receiveShadow position={[0, 0.4, 0]}>
+          <cylinderGeometry args={[1.6, 1.9, 0.8, 16]} />
+          <meshStandardMaterial color="#64748b" roughness={0.85} />
+        </mesh>
+        {/* Alternating Red & White Tower Tiers */}
+        {[
+          { y: 1.4, r1: 1.35, r2: 1.2, c: '#f8fafc' },
+          { y: 2.6, r1: 1.2, r2: 1.05, c: '#ef4444' },
+          { y: 3.8, r1: 1.05, r2: 0.92, c: '#f8fafc' },
+          { y: 5.0, r1: 0.92, r2: 0.8, c: '#ef4444' },
+        ].map((tier, idx) => (
+          <mesh key={idx} castShadow position={[0, tier.y, 0]}>
+            <cylinderGeometry args={[tier.r2, tier.r1, 1.2, 16]} />
+            <meshStandardMaterial color={tier.c} roughness={0.6} />
+          </mesh>
+        ))}
+        {/* Lantern Room & Rotating Warm Beam */}
+        <mesh position={[0, 6.0, 0]}>
+          <cylinderGeometry args={[0.72, 0.72, 0.9, 14]} />
+          <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.6} />
+        </mesh>
+        <mesh castShadow position={[0, 6.75, 0]}>
+          <coneGeometry args={[0.92, 0.75, 14]} />
+          <meshStandardMaterial color="#1e293b" />
+        </mesh>
+        <group ref={beamRef} position={[0, 6.0, 0]}>
+          <mesh position={[0, 0, 5.5]} rotation={[Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[1.6, 10.5, 16, 1, true]} />
+            <meshBasicMaterial color="#fde68a" opacity={0.14} transparent side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Bobbing Sailboat Moored Beside the Pier */}
+      <group ref={boatRef} position={[6.5, -0.52, 20]} rotation={[0, -0.45, 0]}>
+        <mesh castShadow position={[0, 0.25, 0]}>
+          <boxGeometry args={[1.7, 0.7, 3.8]} />
+          <meshStandardMaterial color="#b45309" roughness={0.6} />
+        </mesh>
+        <mesh castShadow position={[0, 0.65, 0]}>
+          <boxGeometry args={[1.4, 0.14, 3.4]} />
+          <meshStandardMaterial color="#fef3c7" roughness={0.7} />
+        </mesh>
+        {/* Mast & White Sail */}
+        <mesh castShadow position={[0, 2.3, 0.1]}>
+          <cylinderGeometry args={[0.06, 0.08, 3.4, 8]} />
+          <meshStandardMaterial color="#451a03" />
+        </mesh>
+        <mesh castShadow position={[0.08, 2.45, -0.45]} rotation={[0, Math.PI / 2, 0]}>
+          <coneGeometry args={[1.15, 2.5, 3]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.8} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+export function ZonePavilions({
+  activeZoneId,
+  onSelectZone,
+}: {
+  activeZoneId: string | null
+  onSelectZone: (zoneId: string) => void
+}) {
+  return (
+    <group>
+      {ZONES.map((zone) => {
+        const isActive = activeZoneId === zone.id
+        return (
+          <group key={zone.id} position={zone.position}>
+            <ZoneActivationPad color={zone.color} radius={zone.radius} active={isActive} />
+
+            {/* Zone-Specific Landmark */}
+            {zone.id === 'courtyard' && (
+              <group position={[0, 0, -6.2]}>
+                <mesh castShadow position={[-3.2, 1.7, 0]}>
+                  <boxGeometry args={[0.45, 3.4, 0.45]} />
+                  <meshStandardMaterial color="#5c402c" roughness={0.8} />
+                </mesh>
+                <mesh castShadow position={[3.2, 1.7, 0]}>
+                  <boxGeometry args={[0.45, 3.4, 0.45]} />
+                  <meshStandardMaterial color="#5c402c" roughness={0.8} />
+                </mesh>
+                <mesh castShadow position={[0, 3.5, 0]}>
+                  <boxGeometry args={[7.4, 0.48, 0.65]} />
+                  <meshStandardMaterial color="#e7a95b" roughness={0.4} />
+                </mesh>
+              </group>
+            )}
+            {zone.id === 'leadgen' && <LeadGenPavilion />}
+            {zone.id === 'crm' && <CrmWorkshopPavilion />}
+            {zone.id === 'ads' && <AdsBillboardPavilion />}
+            {zone.id === 'atelier' && <AtelierGalleryPavilion />}
+            {zone.id === 'ailab' && <AiLabGeodesicPavilion />}
+            {zone.id === 'dock' && <ContactDockLighthouseAndBoat />}
+
+            {/* Compact Clickable Floating Waypoint Badge (hidden when currently active) */}
+            {zone.id !== 'courtyard' && !isActive && (
+              <Html position={[0, 4.4, -3.5]} center distanceFactor={20} zIndexRange={[10, 0]}>
+                <button
+                  type="button"
+                  onClick={() => onSelectZone(zone.id)}
+                  className="px-3 py-1.5 rounded-full bg-[#0e1418]/88 border border-white/20 text-white text-[11px] font-medium whitespace-nowrap shadow-xl backdrop-blur-md hover:border-[#e7a95b] transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="w-2 h-2 rounded-full" style={{ background: zone.color }} />
+                  <span>{zone.name}</span>
+                </button>
+              </Html>
+            )}
+          </group>
+        )
+      })}
+    </group>
+  )
+}

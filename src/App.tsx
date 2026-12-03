@@ -1,11 +1,23 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Compass, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
-import type { TouchVector } from './components/WorldScene'
-import { ZONES } from './data/worldData'
+import { Minimap } from './components/Minimap'
+import { VirtualJoystick } from './components/VirtualJoystick'
+import { ZoneDrawer } from './components/ZoneDrawer'
+import { ZONES, type TimeOfDay } from './data/worldData'
+import { soundEngine } from './lib/soundEngine'
+import type { RoverTelemetry, TouchVector } from './world/PlayerRover'
 
 const LazyWorldScene = lazy(() =>
   import('./components/WorldScene').then((mod) => ({ default: mod.WorldScene }))
 )
+
+const TIME_ORDER: TimeOfDay[] = ['golden', 'day', 'twilight']
+const TIME_LABELS: Record<TimeOfDay, string> = {
+  golden: 'Golden Hour',
+  day: 'Daylight',
+  twilight: 'Twilight',
+}
 
 export default function App() {
   const prefersReducedMotion =
@@ -20,9 +32,27 @@ export default function App() {
   const [paused, setPaused] = useState(false)
   const [lowPower, setLowPower] = useState(false)
   const [muted, setMuted] = useState(true)
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('golden')
+  const [resetPropsKey, setResetPropsKey] = useState(0)
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null)
+  const [activeZoneId, setActiveZoneId] = useState<string | null>('courtyard')
+  const [drawerZoneId, setDrawerZoneId] = useState<string | null>(null)
+  const [mobileZonesOpen, setMobileZonesOpen] = useState(false)
+
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
+  const boostRef = useRef(false)
+  const telemetryRef = useRef<RoverTelemetry>({ x: 0, z: 4.5, yaw: Math.PI, speed: 0 })
   const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    soundEngine.setMuted(muted)
+  }, [muted])
+
+  useEffect(() => {
+    return () => {
+      soundEngine.dispose()
+    }
+  }, [])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -34,9 +64,30 @@ export default function App() {
     }
   }, [paused, mode])
 
+  const handleZoneChange = useCallback((zoneId: string | null) => {
+    setActiveZoneId(zoneId)
+    if (zoneId && zoneId !== 'courtyard') {
+      setDrawerZoneId(zoneId)
+    }
+  }, [])
+
+  const teleportToZone = useCallback((zoneId: string) => {
+    const z = ZONES.find((item) => item.id === zoneId)
+    if (!z) return
+    setTeleportTarget(z.position)
+    setActiveZoneId(z.id)
+    setDrawerZoneId(z.id)
+    setMobileZonesOpen(false)
+  }, [])
+
+  function cycleTimeOfDay() {
+    setTimeOfDay((cur) => TIME_ORDER[(TIME_ORDER.indexOf(cur) + 1) % TIME_ORDER.length])
+  }
+
   function openHtmlFallback() {
     window.history.replaceState(null, '', '/html')
     setPaused(false)
+    setMuted(true)
     setMode('html')
   }
 
@@ -51,7 +102,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#0c161d] text-white select-none">
+    <div className="relative w-full h-screen overflow-hidden bg-[#244e78] text-white select-none">
       {/* Skip link for keyboard / accessibility */}
       <button
         type="button"
@@ -61,11 +112,12 @@ export default function App() {
         Skip to HTML Work Page
       </button>
 
-      {/* Lazy-loaded 3D Canvas */}
+      {/* Lazy-loaded 3D Coastal World */}
       <Suspense
         fallback={
-          <div className="w-full h-full flex items-center justify-center text-sm text-slate-300">
-            Loading 3D Portfolio World…
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#0e1418] text-sm text-slate-200">
+            <span className="w-3 h-3 rounded-full bg-[#e7a95b] animate-ping" />
+            <span>Loading 3D Portfolio Island…</span>
           </div>
         }
       >
@@ -74,99 +126,153 @@ export default function App() {
           onTeleportComplete={() => setTeleportTarget(null)}
           lowPower={lowPower}
           paused={paused}
+          timeOfDay={timeOfDay}
+          resetPropsKey={resetPropsKey}
+          activeZoneId={activeZoneId}
           touchInputRef={touchInputRef}
-          onOpenHtmlFallback={openHtmlFallback}
+          boostRef={boostRef}
+          telemetryRef={telemetryRef}
+          onZoneChange={handleZoneChange}
+          onSelectZone={teleportToZone}
         />
       </Suspense>
 
-      {/* Top HUD */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full world-glass px-4 py-2">
-          <span className="w-2 h-2 rounded-full bg-[#e7a95b]" />
-          <span className="font-semibold text-xs sm:text-sm">Nicolás Norton</span>
-          <span className="text-[11px] text-slate-300 hidden sm:inline">• WASD to drive • $50/hr</span>
-        </div>
+      {/* Top HUD Bar */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => teleportToZone('courtyard')}
+          className="pointer-events-auto flex items-center gap-2 rounded-full world-glass px-3 py-1.5 sm:px-3.5 sm:py-2 cursor-pointer hover:border-[#e7a95b]/60 transition-colors shrink-0 whitespace-nowrap"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#e7a95b] shrink-0" />
+          <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
+          <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
+          <span className="text-[11px] text-slate-300 hidden md:inline">• WASD + Shift Boost • $50/hr</span>
+        </button>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          {/* Mobile Quick Zone Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileZonesOpen((v) => !v)}
+            className="md:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full world-glass text-xs font-medium cursor-pointer"
+            aria-expanded={mobileZonesOpen}
+          >
+            <Compass className="w-3.5 h-3.5 text-[#e7a95b]" />
+            <span>Zones</span>
+          </button>
+
+          {/* Time-of-Day Preset Toggle */}
+          <button
+            type="button"
+            onClick={cycleTimeOfDay}
+            title={`Lighting: ${TIME_LABELS[timeOfDay]}`}
+            aria-label={`Switch lighting (currently ${TIME_LABELS[timeOfDay]})`}
+            className="p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+          >
+            {timeOfDay === 'golden' ? (
+              <Sunset className="w-4 h-4 text-[#f59e0b]" />
+            ) : timeOfDay === 'day' ? (
+              <Sun className="w-4 h-4 text-[#fde047]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#93c5fd]" />
+            )}
+          </button>
+
+          {/* Audio Toggle */}
+          <button
+            type="button"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? 'Unmute rover audio' : 'Mute rover audio'}
+            className="p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+          >
+            {muted ? <VolumeX className="w-4 h-4 text-slate-300" /> : <Volume2 className="w-4 h-4 text-[#e7a95b]" />}
+          </button>
+
           <button
             type="button"
             onClick={openHtmlFallback}
-            className="px-3.5 py-1.5 rounded-full world-glass hover:border-white/30 text-xs font-medium cursor-pointer"
+            className="px-3 py-1.5 rounded-full world-glass hover:border-white/30 text-xs font-medium cursor-pointer"
           >
-            HTML Version
+            HTML
           </button>
+
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="px-3.5 py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer hover:brightness-105"
+            aria-label="Open settings"
+            className="p-2 sm:px-3.5 sm:py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5"
           >
-            {paused ? 'Resume' : 'Pause / Settings'}
+            <Settings className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{paused ? 'Resume' : 'Settings'}</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Zone Map Teleport Bar */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 px-3 flex justify-center">
-        <div className="pointer-events-auto flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1.5 rounded-2xl world-glass p-2 max-w-full overflow-x-auto">
+      {/* Mobile Collapsible Zone Jump Drawer */}
+      {mobileZonesOpen && (
+        <div className="md:hidden fixed top-16 inset-x-3 z-40 rounded-2xl world-glass p-2.5 grid grid-cols-2 gap-1.5 shadow-2xl">
           {ZONES.map((z) => (
             <button
               key={z.id}
               type="button"
-              onClick={() => setTeleportTarget(z.position)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-[#e7a95b] hover:text-[#0e1418] text-[11px] font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              onClick={() => teleportToZone(z.id)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-left text-xs font-medium cursor-pointer transition-colors ${
+                activeZoneId === z.id ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/5 text-white hover:bg-white/10'
+              }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: z.color }} />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: z.color }} />
+              <span className="truncate">{z.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Live Radar Minimap (bottom-right above Boost on mobile, bottom-left on desktop) */}
+      <div className="pointer-events-none fixed z-30 bottom-[104px] right-4 md:bottom-20 md:left-4 md:right-auto">
+        <Minimap
+          telemetryRef={telemetryRef}
+          activeZoneId={activeZoneId}
+          onTeleportZone={teleportToZone}
+        />
+      </div>
+
+      {/* Desktop Bottom Zone Teleport Bar */}
+      <nav
+        aria-label="Island zones"
+        className="hidden md:flex pointer-events-none fixed inset-x-0 bottom-3 z-30 px-3 justify-center"
+      >
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl world-glass p-2">
+          {ZONES.map((z) => (
+            <button
+              key={z.id}
+              type="button"
+              onClick={() => teleportToZone(z.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activeZoneId === z.id
+                  ? 'bg-[#e7a95b] text-[#0e1418]'
+                  : 'bg-white/5 hover:bg-white/15 text-white'
+              }`}
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ background: activeZoneId === z.id ? '#0e1418' : z.color }}
+              />
               <span>{z.name}</span>
             </button>
           ))}
         </div>
-      </div>
+      </nav>
 
-      {/* Mobile Touch D-Pad */}
-      <div className="sm:hidden fixed bottom-20 left-4 z-30 grid grid-cols-3 gap-1 w-28">
-        <div />
-        <button
-          type="button"
-          onPointerDown={() => (touchInputRef.current = { x: 0, y: -1 })}
-          onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
-          aria-label="Drive Forward"
-        >
-          ▲
-        </button>
-        <div />
-        <button
-          type="button"
-          onPointerDown={() => (touchInputRef.current = { x: -1, y: 0 })}
-          onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
-          aria-label="Drive Left"
-        >
-          ◀
-        </button>
-        <button
-          type="button"
-          onPointerDown={() => (touchInputRef.current = { x: 0, y: 1 })}
-          onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
-          aria-label="Drive Back"
-        >
-          ▼
-        </button>
-        <button
-          type="button"
-          onPointerDown={() => (touchInputRef.current = { x: 1, y: 0 })}
-          onPointerUp={() => (touchInputRef.current = { x: 0, y: 0 })}
-          onPointerLeave={() => (touchInputRef.current = { x: 0, y: 0 })}
-          className="h-9 rounded-lg world-glass text-xs active:bg-[#e7a95b] active:text-black"
-          aria-label="Drive Right"
-        >
-          ▶
-        </button>
-      </div>
+      {/* Tactile Analog Mobile Joystick + Hold-to-Boost */}
+      <VirtualJoystick touchInputRef={touchInputRef} boostRef={boostRef} />
+
+      {/* Contextual Zone & Contact Inspector Drawer */}
+      <ZoneDrawer
+        zoneId={drawerZoneId}
+        onClose={() => setDrawerZoneId(null)}
+        onOpenHtmlFallback={openHtmlFallback}
+      />
 
       {/* Native <dialog> Pause & Settings Modal */}
       <dialog
@@ -179,11 +285,29 @@ export default function App() {
           <h2 id="world-dialog-title" className="text-xl font-semibold">
             World Controls &amp; Settings
           </h2>
-          <p className="text-xs text-slate-300">
-            Use WASD or Arrow keys to drive, or click any Zone pill at the bottom to teleport.
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Desktop: Drive with <strong>WASD / Arrows</strong> and hold <strong>Shift</strong> to boost. Mobile: Use the analog thumbstick and <strong>Boost</strong> button, or tap the radar map to jump.
           </p>
 
           <div className="space-y-2.5 text-sm">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+              <span>Lighting</span>
+              <div className="flex gap-1">
+                {TIME_ORDER.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTimeOfDay(preset)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
+                      timeOfDay === preset ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/10 text-white'
+                    }`}
+                  >
+                    {preset === 'golden' ? 'Golden' : preset === 'day' ? 'Day' : 'Night'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
               <span>Low-Power Mode (no shadows)</span>
               <input
@@ -195,7 +319,7 @@ export default function App() {
             </label>
 
             <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer">
-              <span>Mute Ambient Audio</span>
+              <span>Mute Rover Audio</span>
               <input
                 type="checkbox"
                 checked={muted}
@@ -205,21 +329,23 @@ export default function App() {
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="grid grid-cols-2 gap-2 pt-2">
             <button
               type="button"
               onClick={() => {
+                setResetPropsKey((k) => k + 1)
                 setTeleportTarget([0, 0, 0])
                 setPaused(false)
               }}
-              className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium cursor-pointer"
+              className="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
-              Reset to Courtyard
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset World</span>
             </button>
             <button
               type="button"
               onClick={() => setPaused(false)}
-              className="flex-1 py-2 rounded-xl bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer"
+              className="py-2 rounded-xl bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer"
             >
               Resume
             </button>
