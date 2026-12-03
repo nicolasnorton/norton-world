@@ -41,7 +41,7 @@ export default function App() {
 
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
   const boostRef = useRef(false)
-  const telemetryRef = useRef<RoverTelemetry>({ x: 0, z: 4.5, yaw: Math.PI, speed: 0 })
+  const telemetryRef = useRef<RoverTelemetry>({ x: 0, y: 0.6, z: 4.5, yaw: Math.PI, speed: 0 })
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -147,7 +147,7 @@ export default function App() {
           <span className="w-2 h-2 rounded-full bg-[#e7a95b] shrink-0" />
           <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
           <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
-          <span className="text-[11px] text-slate-300 hidden md:inline">• WASD + Shift Boost • $50/hr</span>
+          <span className="text-[11px] text-slate-300 hidden md:inline">• WASD + Shift Boost + Space Hop • $50/hr</span>
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">

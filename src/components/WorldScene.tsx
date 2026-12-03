@@ -1,9 +1,11 @@
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import type { TimeOfDay } from '../data/worldData'
+import { GrassField } from '../world/GrassField'
 import { InteractiveProps } from '../world/InteractiveProps'
 import { IslandTerrain } from '../world/IslandTerrain'
 import { PlayerRover, type RoverTelemetry, type TouchVector } from '../world/PlayerRover'
+import { TireTracks } from '../world/TireTracks'
 import { WorldEnvironment } from '../world/WorldEnvironment'
 import { ZonePavilions } from '../world/ZonePavilions'
 
@@ -60,6 +62,8 @@ export function WorldScene({
         />
       </Physics>
 
+      <GrassField timeOfDay={timeOfDay} lowPower={lowPower} telemetryRef={telemetryRef} />
+      <TireTracks lowPower={lowPower} telemetryRef={telemetryRef} />
       <ZonePavilions activeZoneId={activeZoneId} onSelectZone={onSelectZone} />
     </Canvas>
   )

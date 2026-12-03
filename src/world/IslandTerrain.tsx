@@ -1,6 +1,145 @@
+import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
 import { ZONES, type TimeOfDay } from '../data/worldData'
+
+function createRoadLabelTexture(label: string, accentColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 128)
+    // Painted chalk/stencil border + arrow
+    ctx.fillStyle = 'rgba(20, 24, 28, 0.72)'
+    ctx.beginPath()
+    ctx.roundRect(14, 24, 228, 80, 18)
+    ctx.fill()
+
+    ctx.strokeStyle = accentColor
+    ctx.lineWidth = 4
+    ctx.stroke()
+
+    ctx.fillStyle = '#fff9ee'
+    ctx.font = 'bold 28px "Space Grotesk", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label.toUpperCase(), 128, 56)
+
+    // Direction chevron pointing toward the zone (+Z in local road space)
+    ctx.fillStyle = accentColor
+    ctx.beginPath()
+    ctx.moveTo(128, 94)
+    ctx.lineTo(112, 78)
+    ctx.lineTo(144, 78)
+    ctx.closePath()
+    ctx.fill()
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function createPlazaHintTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.clearRect(0, 0, 512, 128)
+    ctx.fillStyle = 'rgba(20, 24, 28, 0.45)'
+    ctx.beginPath()
+    ctx.roundRect(18, 22, 476, 84, 20)
+    ctx.fill()
+
+    ctx.fillStyle = '#f8ecd7'
+    ctx.font = 'bold 26px "Space Grotesk", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('WASD / JOYSTICK TO DRIVE  •  SPACE HOP', 256, 64)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function RoadSignDecal({
+  label,
+  color,
+  zOffset,
+}: {
+  label: string
+  color: string
+  zOffset: number
+}) {
+  const tex = useMemo(() => createRoadLabelTexture(label, color), [label, color])
+  useEffect(() => () => tex.dispose(), [tex])
+
+  return (
+    <mesh position={[0, 0.042, zOffset]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[2.3, 1.15]} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} />
+    </mesh>
+  )
+}
+
+function PainterlyTree({
+  x,
+  z,
+  scale,
+  isTwilight,
+  idx,
+}: {
+  x: number
+  z: number
+  scale: number
+  isTwilight: boolean
+  idx: number
+}) {
+  const canopyRef = useRef<THREE.Group>(null)
+
+  useFrame(({ clock }) => {
+    if (!canopyRef.current) return
+    const t = clock.getElapsedTime()
+    canopyRef.current.rotation.z = Math.sin(t * 1.3 + idx * 0.9) * 0.035
+    canopyRef.current.rotation.x = Math.cos(t * 1.1 + idx * 0.6) * 0.025
+  })
+
+  const shadeLeaf = isTwilight ? '#1b3d2d' : '#326b3b'
+  const midLeaf = isTwilight ? '#25523d' : '#4a8c45'
+  const sunlitLeaf = isTwilight ? '#336b50' : '#74b554'
+
+  return (
+    <group position={[x, 0, z]} scale={scale}>
+      {/* Trunk + slight root flare */}
+      <mesh castShadow position={[0, 0.75, 0]}>
+        <cylinderGeometry args={[0.17, 0.28, 1.5, 8]} />
+        <meshStandardMaterial color="#61422c" roughness={0.9} />
+      </mesh>
+
+      {/* Painterly multi-sphere leaf cluster (Bruno Simon Foliage look) */}
+      <group ref={canopyRef} position={[0, 1.55, 0]}>
+        <mesh castShadow position={[-0.45, 0.3, 0.25]}>
+          <icosahedronGeometry args={[0.88, 1]} />
+          <meshStandardMaterial color={shadeLeaf} roughness={0.85} />
+        </mesh>
+        <mesh castShadow position={[0.48, 0.35, -0.22]}>
+          <icosahedronGeometry args={[0.84, 1]} />
+          <meshStandardMaterial color={midLeaf} roughness={0.85} />
+        </mesh>
+        <mesh castShadow position={[0.05, 0.9, 0.1]}>
+          <icosahedronGeometry args={[0.96, 1]} />
+          <meshStandardMaterial color={sunlitLeaf} roughness={0.82} />
+        </mesh>
+        <mesh castShadow position={[-0.1, 0.2, -0.45]}>
+          <icosahedronGeometry args={[0.74, 1]} />
+          <meshStandardMaterial color={midLeaf} roughness={0.85} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
 
 export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const isTwilight = timeOfDay === 'twilight'
@@ -10,25 +149,40 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const roadColor = isTwilight ? '#645a49' : '#d8be92'
   const curbColor = isTwilight ? '#4c463a' : '#baa074'
 
+  const plazaHintTex = useMemo(() => createPlazaHintTexture(), [])
+  useEffect(() => () => plazaHintTex.dispose(), [plazaHintTex])
+
   const trees = useMemo(
     () => [
-      { x: -31, z: -28, s: 1.15, type: 'pine' },
-      { x: -27, z: -31, s: 0.9, type: 'cypress' },
-      { x: -32, z: -8, s: 1.05, type: 'pine' },
-      { x: -31, z: 19, s: 1.2, type: 'pine' },
-      { x: -27, z: 29, s: 0.95, type: 'cypress' },
-      { x: 29, z: -29, s: 1.25, type: 'pine' },
-      { x: 32, z: -16, s: 0.95, type: 'cypress' },
-      { x: 31, z: 16, s: 1.1, type: 'pine' },
-      { x: 28, z: 28, s: 1.0, type: 'cypress' },
-      { x: -8, z: -31, s: 1.1, type: 'pine' },
-      { x: 10, z: -31, s: 0.95, type: 'cypress' },
-      { x: 22, z: -26, s: 1.05, type: 'pine' },
-      { x: -22, z: 29, s: 1.15, type: 'pine' },
-      { x: 20, z: 30, s: 0.95, type: 'cypress' },
-      { x: -9, z: 13, s: 0.85, type: 'cypress' },
-      { x: 9, z: -9, s: 0.9, type: 'cypress' },
+      { x: -31, z: -28, s: 1.15 },
+      { x: -27, z: -31, s: 0.9 },
+      { x: -32, z: -8, s: 1.05 },
+      { x: -31, z: 19, s: 1.2 },
+      { x: -27, z: 29, s: 0.95 },
+      { x: 29, z: -29, s: 1.25 },
+      { x: 32, z: -16, s: 0.95 },
+      { x: 31, z: 16, s: 1.1 },
+      { x: 28, z: 28, s: 1.0 },
+      { x: -8, z: -31, s: 1.1 },
+      { x: 10, z: -31, s: 0.95 },
+      { x: 22, z: -26, s: 1.05 },
+      { x: -22, z: 29, s: 1.15 },
+      { x: 20, z: 30, s: 0.95 },
+      { x: -9, z: 13, s: 0.85 },
+      { x: 9, z: -9, s: 0.9 },
     ],
+    []
+  )
+
+  const bushes = useMemo(
+    () => [
+      [-6.5, -9.5, '#fb7185'],
+      [7.5, -11.2, '#f59e0b'],
+      [-11.2, 4.5, '#f472b6'],
+      [11.5, 3.2, '#34d399'],
+      [-5.5, 16.2, '#f97316'],
+      [6.2, 14.8, '#a78bfa'],
+    ] as [number, number, string][],
     []
   )
 
@@ -52,12 +206,17 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     <group>
       {/* Main Island & Timber Pier Physics Colliders */}
       <RigidBody type="fixed" colliders={false}>
-        {/* Meadow + Plaza top surface at y = 0 */}
         <CuboidCollider args={[36, 0.5, 36]} position={[0, -0.5, 0]} />
-        {/* Outer Sandy Beach step at y = -0.3 */}
         <CuboidCollider args={[40, 0.4, 40]} position={[0, -0.7, 0]} />
-        {/* Timber Pier extending south from Contact Dock */}
         <CuboidCollider args={[2.8, 0.25, 8]} position={[0, -0.15, 39]} />
+      </RigidBody>
+
+      {/* Playable Wooden Stunt Ramp */}
+      <RigidBody type="fixed" position={[9.2, 0.38, 7.2]} rotation={[-0.24, -0.65, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[3.4, 0.3, 4.6]} />
+          <meshStandardMaterial color="#c27a3e" roughness={0.75} />
+        </mesh>
       </RigidBody>
 
       {/* Sandy Beach Base */}
@@ -99,7 +258,13 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         <meshStandardMaterial color="#e7a95b" emissive="#e7a95b" emissiveIntensity={isTwilight ? 0.9 : 0.35} />
       </mesh>
 
-      {/* Radial Sandstone Roads with Curbs to Each Zone */}
+      {/* Painted Ground Prompt on Courtyard Plaza */}
+      <mesh position={[0, 0.07, 1.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.4, 1.35]} />
+        <meshBasicMaterial map={plazaHintTex} transparent depthWrite={false} />
+      </mesh>
+
+      {/* Radial Sandstone Roads with Curbs + Painted Direction Decals */}
       {ZONES.filter((z) => z.id !== 'courtyard').map((z) => {
         const dx = z.position[0]
         const dz = z.position[2]
@@ -116,7 +281,6 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
               <boxGeometry args={[2.6, 0.036, roadLen]} />
               <meshStandardMaterial color={roadColor} roughness={0.88} />
             </mesh>
-            {/* Left & Right Stone Curbs */}
             <mesh position={[-1.4, 0.04, 0]} receiveShadow>
               <boxGeometry args={[0.2, 0.08, roadLen]} />
               <meshStandardMaterial color={curbColor} roughness={0.92} />
@@ -125,7 +289,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
               <boxGeometry args={[0.2, 0.08, roadLen]} />
               <meshStandardMaterial color={curbColor} roughness={0.92} />
             </mesh>
-            {/* Architectural Warm Road Bollard Midway */}
+            <RoadSignDecal label={z.shortName} color={z.color} zOffset={0} />
             <group position={[1.75, 0, 0]}>
               <mesh castShadow position={[0, 0.35, 0]}>
                 <cylinderGeometry args={[0.09, 0.11, 0.7, 8]} />
@@ -164,30 +328,33 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         ))}
       </group>
 
-      {/* Stylized Trees (Pines & Coastal Cypresses) */}
+      {/* Painterly Trees */}
       {trees.map((tree, idx) => (
-        <group key={`tree-${idx}`} position={[tree.x, 0, tree.z]} scale={tree.s}>
-          <mesh castShadow position={[0, 0.65, 0]}>
-            <cylinderGeometry args={[0.18, 0.27, 1.3, 8]} />
-            <meshStandardMaterial color="#5c402c" roughness={0.9} />
+        <PainterlyTree
+          key={`tree-${idx}`}
+          x={tree.x}
+          z={tree.z}
+          scale={tree.s}
+          isTwilight={isTwilight}
+          idx={idx}
+        />
+      ))}
+
+      {/* Flowering Coastal Bushes */}
+      {bushes.map(([bx, bz, bloom], idx) => (
+        <group key={`bush-${idx}`} position={[bx, 0, bz]}>
+          <mesh castShadow position={[0, 0.35, 0]}>
+            <icosahedronGeometry args={[0.52, 1]} />
+            <meshStandardMaterial color={isTwilight ? '#1f4433' : '#3d7d40'} roughness={0.88} />
           </mesh>
-          {tree.type === 'pine' ? (
-            <>
-              <mesh castShadow position={[0, 1.9, 0]}>
-                <coneGeometry args={[1.35, 2.3, 7]} />
-                <meshStandardMaterial color={isTwilight ? '#1e4231' : '#356b3d'} roughness={0.85} />
-              </mesh>
-              <mesh castShadow position={[0, 3.0, 0]}>
-                <coneGeometry args={[0.95, 1.9, 7]} />
-                <meshStandardMaterial color={isTwilight ? '#25523d' : '#44824b'} roughness={0.85} />
-              </mesh>
-            </>
-          ) : (
-            <mesh castShadow position={[0, 2.5, 0]}>
-              <coneGeometry args={[0.72, 3.4, 8]} />
-              <meshStandardMaterial color={isTwilight ? '#1b3d2d' : '#2f5d38'} roughness={0.86} />
-            </mesh>
-          )}
+          <mesh position={[0.2, 0.55, 0.18]}>
+            <sphereGeometry args={[0.12, 8, 8]} />
+            <meshStandardMaterial color={bloom} roughness={0.6} />
+          </mesh>
+          <mesh position={[-0.22, 0.48, -0.14]}>
+            <sphereGeometry args={[0.1, 8, 8]} />
+            <meshStandardMaterial color={bloom} roughness={0.6} />
+          </mesh>
         </group>
       ))}
 
