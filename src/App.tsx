@@ -19,6 +19,63 @@ const TIME_LABELS: Record<TimeOfDay, string> = {
   twilight: 'Twilight',
 }
 
+function SpeedTelemetryPill({
+  telemetryRef,
+  boostRef,
+}: {
+  telemetryRef: React.MutableRefObject<RoverTelemetry>
+  boostRef: React.MutableRefObject<boolean>
+}) {
+  const speedTextRef = useRef<HTMLSpanElement>(null)
+  const fillBarRef = useRef<HTMLDivElement>(null)
+  const boostDotRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    let rafId = 0
+    const tick = () => {
+      const spd = telemetryRef.current.speed
+      const kmh = Math.round(spd * 3.4)
+      const pct = Math.min(100, Math.round((spd / 19.2) * 100))
+      const boosting = boostRef.current || spd > 13.4
+
+      if (speedTextRef.current) {
+        speedTextRef.current.textContent = `${kmh}`
+      }
+      if (fillBarRef.current) {
+        fillBarRef.current.style.width = `${pct}%`
+        fillBarRef.current.style.backgroundColor = boosting ? '#38bdf8' : '#e7a95b'
+      }
+      if (boostDotRef.current) {
+        boostDotRef.current.style.opacity = boosting ? '1' : '0.35'
+        boostDotRef.current.style.backgroundColor = boosting ? '#38bdf8' : '#e7a95b'
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [telemetryRef, boostRef])
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed z-20 bottom-[144px] left-4 md:bottom-3 md:left-auto md:right-4 rounded-full world-glass px-3 py-1.5 flex items-center gap-2 text-[11px] font-mono shadow-lg"
+    >
+      <span ref={boostDotRef} className="w-2 h-2 rounded-full bg-[#e7a95b] transition-opacity" />
+      <span ref={speedTextRef} className="w-6 text-right font-semibold text-white tabular-nums">
+        0
+      </span>
+      <span className="text-slate-400 text-[10px]">km/h</span>
+      <div className="w-12 h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div
+          ref={fillBarRef}
+          className="h-full rounded-full bg-[#e7a95b] transition-[background-color] duration-150"
+          style={{ width: '0%' }}
+        />
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
@@ -41,6 +98,7 @@ export default function App() {
 
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
   const boostRef = useRef(false)
+  const hopTriggerRef = useRef(false)
   const telemetryRef = useRef<RoverTelemetry>({ x: 0, y: 0.6, z: 4.5, yaw: Math.PI, speed: 0 })
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -131,6 +189,7 @@ export default function App() {
           activeZoneId={activeZoneId}
           touchInputRef={touchInputRef}
           boostRef={boostRef}
+          hopTriggerRef={hopTriggerRef}
           telemetryRef={telemetryRef}
           onZoneChange={handleZoneChange}
           onSelectZone={teleportToZone}
@@ -264,8 +323,15 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Tactile Analog Mobile Joystick + Hold-to-Boost */}
-      <VirtualJoystick touchInputRef={touchInputRef} boostRef={boostRef} />
+      {/* Live Speed / Boost Telemetry Pill */}
+      <SpeedTelemetryPill telemetryRef={telemetryRef} boostRef={boostRef} />
+
+      {/* Tactile Analog Mobile Joystick + Hop + Hold-to-Boost */}
+      <VirtualJoystick
+        touchInputRef={touchInputRef}
+        boostRef={boostRef}
+        hopTriggerRef={hopTriggerRef}
+      />
 
       {/* Contextual Zone & Contact Inspector Drawer */}
       <ZoneDrawer

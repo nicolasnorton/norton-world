@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { RigidBody, type RapierRigidBody } from '@react-three/rapier'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { ZONES } from '../data/worldData'
 import { soundEngine } from '../lib/soundEngine'
@@ -25,8 +25,68 @@ interface PlayerRoverProps {
   lowPower: boolean
   touchInputRef: React.MutableRefObject<TouchVector>
   boostRef: React.MutableRefObject<boolean>
+  hopTriggerRef?: React.MutableRefObject<boolean>
   telemetryRef: React.MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
+}
+
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(64, 64, 12, 64, 64, 62)
+    grad.addColorStop(0, 'rgba(10, 14, 18, 0.85)')
+    grad.addColorStop(0.55, 'rgba(10, 14, 18, 0.42)')
+    grad.addColorStop(1, 'rgba(10, 14, 18, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function createLicensePlateTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 128
+  canvas.height = 48
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#fef3c7'
+    ctx.fillRect(0, 0, 128, 48)
+    ctx.strokeStyle = '#92400e'
+    ctx.lineWidth = 4
+    ctx.strokeRect(3, 3, 122, 42)
+    ctx.fillStyle = '#0f172a'
+    ctx.font = 'bold 22px ui-monospace, SFMono-Regular, Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('NORTON', 64, 25)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function RoverWheelAssembly() {
+  return (
+    <group rotation={[0, 0, Math.PI / 2]}>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.32, 0.32, 0.28, 16]} />
+        <meshStandardMaterial color="#0b1116" roughness={0.85} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.18, 0.18, 0.295, 12]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.72} roughness={0.28} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.075, 0.075, 0.305, 8]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.5} />
+      </mesh>
+    </group>
+  )
 }
 
 const DUST_COUNT = 18
@@ -38,12 +98,14 @@ export function PlayerRover({
   lowPower,
   touchInputRef,
   boostRef,
+  hopTriggerRef,
   telemetryRef,
   onZoneChange,
 }: PlayerRoverProps) {
   const bodyRef = useRef<RapierRigidBody>(null)
   const chassisTiltRef = useRef<THREE.Group>(null)
   const yawGroupRef = useRef<THREE.Group>(null)
+  const contactShadowRef = useRef<THREE.Mesh>(null)
   const antennaRef = useRef<THREE.Mesh>(null)
   const brakeLightMatRef = useRef<THREE.MeshStandardMaterial>(null)
   const leftBlinkerMatRef = useRef<THREE.MeshStandardMaterial>(null)
@@ -52,8 +114,17 @@ export function PlayerRover({
   const exhaustRightRef = useRef<THREE.Mesh>(null)
   const frontSteerLeftRef = useRef<THREE.Group>(null)
   const frontSteerRightRef = useRef<THREE.Group>(null)
-  const wheelRefs = useRef<(THREE.Mesh | null)[]>([])
+  const wheelRefs = useRef<(THREE.Group | null)[]>([])
   const dustMeshRef = useRef<THREE.InstancedMesh>(null)
+
+  const contactShadowTex = useMemo(() => createContactShadowTexture(), [])
+  const plateTex = useMemo(() => createLicensePlateTexture(), [])
+  useEffect(() => {
+    return () => {
+      contactShadowTex.dispose()
+      plateTex.dispose()
+    }
+  }, [contactShadowTex, plateTex])
 
   const dustState = useRef(
     Array.from({ length: DUST_COUNT }, () => ({
@@ -133,7 +204,9 @@ export function PlayerRover({
         Boolean(keys.current['ShiftLeft'] || keys.current['ShiftRight'])
 
       // Playful Hop / Jump impulse when grounded
-      if (keys.current['Space'] && hopCooldown.current <= 0 && Math.abs(vel.y) < 1.2 && pos.y < 1.8) {
+      const wantsHop = Boolean(keys.current['Space'] || hopTriggerRef?.current)
+      if (hopTriggerRef) hopTriggerRef.current = false
+      if (wantsHop && hopCooldown.current <= 0 && Math.abs(vel.y) < 1.2 && pos.y < 1.8) {
         hopCooldown.current = 0.55
         body.setLinvel({ x: vel.x, y: 8.6, z: vel.z }, true)
       }
@@ -216,6 +289,17 @@ export function PlayerRover({
     // Spin wheels proportionally to speed
     for (const w of wheelRefs.current) {
       if (w) w.rotation.x += horizSpeed * dt * 1.15
+    }
+
+    // Grounded soft contact shadow tracks X/Z under rover and shrinks/fades during hops
+    if (contactShadowRef.current) {
+      const altitude = Math.max(0, curPos.y - 0.35)
+      contactShadowRef.current.position.set(curPos.x, 0.08, curPos.z)
+      contactShadowRef.current.rotation.set(-Math.PI / 2, 0, yawRef.current)
+      const spread = 1 + altitude * 0.2
+      contactShadowRef.current.scale.set(spread, spread, 1)
+      const mat = contactShadowRef.current.material as THREE.MeshBasicMaterial
+      mat.opacity = THREE.MathUtils.clamp(0.48 - altitude * 0.15, 0.08, 0.48)
     }
 
     // Dust trail particles
@@ -328,20 +412,74 @@ export function PlayerRover({
               <boxGeometry args={[1.56, 0.44, 2.18]} />
               <meshStandardMaterial color="#e7a95b" roughness={0.32} metalness={0.14} />
             </mesh>
-            {/* Tinted Cabin + Roof Rack */}
+            {/* Front Brush-Guard Bullbar */}
+            <group position={[0, 0.5, 1.26]}>
+              <mesh castShadow position={[0, 0.08, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.04, 0.04, 1.05, 8]} />
+                <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
+              </mesh>
+              {[-0.42, 0.42].map((bx, bIdx) => (
+                <mesh key={bIdx} castShadow position={[bx, -0.02, -0.04]}>
+                  <cylinderGeometry args={[0.035, 0.035, 0.24, 8]} />
+                  <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
+                </mesh>
+              ))}
+            </group>
+            {/* Tinted Cabin + Glass + Side Mirrors + Roof Rack + 4-Pod Lightbar */}
             <mesh castShadow position={[0, 0.98, -0.14]}>
               <boxGeometry args={[1.22, 0.44, 1.2]} />
               <meshStandardMaterial color="#1e293b" roughness={0.22} metalness={0.45} />
             </mesh>
+            {/* Front Reflective Windshield */}
+            <mesh position={[0, 1.01, 0.47]} rotation={[-0.12, 0, 0]}>
+              <boxGeometry args={[1.06, 0.3, 0.03]} />
+              <meshStandardMaterial color="#0c1926" metalness={0.85} roughness={0.1} />
+            </mesh>
+            {/* Side Cabin Windows */}
+            {[-0.62, 0.62].map((sx, sIdx) => (
+              <mesh key={`win-${sIdx}`} position={[sx, 1.01, -0.14]}>
+                <boxGeometry args={[0.03, 0.26, 0.96]} />
+                <meshStandardMaterial color="#0c1926" metalness={0.8} roughness={0.12} />
+              </mesh>
+            ))}
+            {/* Side Wing Mirrors */}
+            {[-0.72, 0.72].map((mx, mIdx) => (
+              <mesh key={`mir-${mIdx}`} castShadow position={[mx, 0.88, 0.34]}>
+                <boxGeometry args={[0.16, 0.1, 0.12]} />
+                <meshStandardMaterial color="#334155" roughness={0.45} />
+              </mesh>
+            ))}
+            {/* Roof Rack + 4-Pod LED Lightbar */}
             <mesh castShadow position={[0, 1.24, -0.18]}>
               <boxGeometry args={[1.05, 0.08, 0.92]} />
               <meshStandardMaterial color="#475569" roughness={0.5} />
             </mesh>
-            {/* Rear Spare Wheel */}
-            <mesh castShadow position={[0, 0.66, -1.18]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.3, 0.3, 0.18, 14]} />
-              <meshStandardMaterial color="#0f172a" roughness={0.85} />
+            <mesh castShadow position={[0, 1.32, 0.18]}>
+              <boxGeometry args={[0.96, 0.08, 0.1]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.5} />
             </mesh>
+            {[-0.32, -0.11, 0.11, 0.32].map((lx, lIdx) => (
+              <mesh key={`pod-${lIdx}`} position={[lx, 1.33, 0.24]}>
+                <boxGeometry args={[0.14, 0.07, 0.04]} />
+                <meshStandardMaterial color="#fffbeb" emissive="#fde68a" emissiveIntensity={1.65} />
+              </mesh>
+            ))}
+            {/* Rear License Plate */}
+            <mesh position={[0, 0.45, -1.11]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[0.42, 0.16]} />
+              <meshBasicMaterial map={plateTex} />
+            </mesh>
+            {/* Rear Spare Wheel */}
+            <group position={[0, 0.68, -1.18]} rotation={[Math.PI / 2, 0, 0]}>
+              <mesh castShadow>
+                <cylinderGeometry args={[0.3, 0.3, 0.18, 14]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.85} />
+              </mesh>
+              <mesh>
+                <cylinderGeometry args={[0.16, 0.16, 0.195, 12]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.3} />
+              </mesh>
+            </group>
             {/* Whip Antenna */}
             <mesh ref={antennaRef} position={[-0.58, 1.35, -0.82]}>
               <cylinderGeometry args={[0.02, 0.03, 0.95, 6]} />
@@ -385,28 +523,22 @@ export function PlayerRover({
 
             {/* Front Steerable Tires */}
             <group ref={frontSteerLeftRef} position={[-0.88, 0.3, 0.72]}>
-              <mesh
+              <group
                 ref={(el) => {
                   wheelRefs.current[0] = el
                 }}
-                rotation={[0, 0, Math.PI / 2]}
-                castShadow
               >
-                <cylinderGeometry args={[0.32, 0.32, 0.28, 16]} />
-                <meshStandardMaterial color="#0b1116" roughness={0.85} />
-              </mesh>
+                <RoverWheelAssembly />
+              </group>
             </group>
             <group ref={frontSteerRightRef} position={[0.88, 0.3, 0.72]}>
-              <mesh
+              <group
                 ref={(el) => {
                   wheelRefs.current[1] = el
                 }}
-                rotation={[0, 0, Math.PI / 2]}
-                castShadow
               >
-                <cylinderGeometry args={[0.32, 0.32, 0.28, 16]} />
-                <meshStandardMaterial color="#0b1116" roughness={0.85} />
-              </mesh>
+                <RoverWheelAssembly />
+              </group>
             </group>
 
             {/* Rear Fixed-Axis Tires */}
@@ -414,22 +546,30 @@ export function PlayerRover({
               [-0.88, 0.3, -0.72],
               [0.88, 0.3, -0.72],
             ].map((p, idx) => (
-              <mesh
+              <group
                 key={idx}
                 ref={(el) => {
                   wheelRefs.current[idx + 2] = el
                 }}
                 position={p as [number, number, number]}
-                rotation={[0, 0, Math.PI / 2]}
-                castShadow
               >
-                <cylinderGeometry args={[0.32, 0.32, 0.28, 16]} />
-                <meshStandardMaterial color="#0b1116" roughness={0.85} />
-              </mesh>
+                <RoverWheelAssembly />
+              </group>
             ))}
           </group>
         </group>
       </RigidBody>
+
+      {/* Dynamic Soft Grounded Contact Shadow Outside RigidBody */}
+      <mesh ref={contactShadowRef} position={[0, 0.08, 4.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.5, 3.2]} />
+        <meshBasicMaterial
+          map={contactShadowTex}
+          transparent
+          opacity={0.48}
+          depthWrite={false}
+        />
+      </mesh>
 
       {/* Instanced Sand/Dust Particle Pool */}
       {!lowPower && (

@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
+import * as THREE from 'three'
 import type { TimeOfDay } from '../data/worldData'
 import { GrassField } from '../world/GrassField'
 import { InteractiveProps } from '../world/InteractiveProps'
@@ -19,6 +20,7 @@ interface WorldSceneProps {
   activeZoneId: string | null
   touchInputRef: React.MutableRefObject<TouchVector>
   boostRef: React.MutableRefObject<boolean>
+  hopTriggerRef: React.MutableRefObject<boolean>
   telemetryRef: React.MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
   onSelectZone: (zoneId: string) => void
@@ -34,6 +36,7 @@ export function WorldScene({
   activeZoneId,
   touchInputRef,
   boostRef,
+  hopTriggerRef,
   telemetryRef,
   onZoneChange,
   onSelectZone,
@@ -42,6 +45,11 @@ export function WorldScene({
     <Canvas
       shadows={!lowPower}
       dpr={lowPower ? 1 : [1, 1.75]}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.08,
+      }}
       camera={{ position: [0, 9, 17], fov: 46, near: 0.3, far: 260 }}
       className="w-full h-full"
     >
@@ -57,6 +65,7 @@ export function WorldScene({
           lowPower={lowPower}
           touchInputRef={touchInputRef}
           boostRef={boostRef}
+          hopTriggerRef={hopTriggerRef}
           telemetryRef={telemetryRef}
           onZoneChange={onZoneChange}
         />

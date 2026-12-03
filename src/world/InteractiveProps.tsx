@@ -1,6 +1,7 @@
 import { RigidBody } from '@react-three/rapier'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { createWoodPlankTexture } from './proceduralTextures'
 
 function createLetterTexture(letter: string, bg: string, fg: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -50,6 +51,8 @@ function LetterBlock({
 
 export function InteractiveProps({ resetKey }: { resetKey: number }) {
   const letters = ['N', 'O', 'R', 'T', 'O', 'N']
+  const crateTex = useMemo(() => createWoodPlankTexture(), [])
+  useEffect(() => () => crateTex.dispose(), [crateTex])
 
   return (
     <group key={resetKey}>
@@ -80,7 +83,7 @@ export function InteractiveProps({ resetKey }: { resetKey: number }) {
         >
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.92, 0.92, 0.92]} />
-            <meshStandardMaterial color="#b07d4f" roughness={0.82} />
+            <meshStandardMaterial map={crateTex} color="#e6c49f" roughness={0.82} />
           </mesh>
         </RigidBody>
       ))}

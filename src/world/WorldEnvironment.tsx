@@ -1,6 +1,6 @@
 import { Sparkles } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { TimeOfDay } from '../data/worldData'
 
@@ -206,6 +206,106 @@ function DistantArchipelago({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   )
 }
 
+function SoaringSeagulls({ timeOfDay }: { timeOfDay: TimeOfDay }) {
+  const birdRefs = useRef<(THREE.Group | null)[]>([])
+  const leftWingRefs = useRef<(THREE.Mesh | null)[]>([])
+  const rightWingRefs = useRef<(THREE.Mesh | null)[]>([])
+
+  const birds = useMemo(
+    () => [
+      { radius: 18, height: 15.5, speed: 0.24, phase: 0.2, flapOffset: 0.0 },
+      { radius: 22, height: 17.2, speed: 0.2, phase: 1.4, flapOffset: 1.3 },
+      { radius: 26, height: 14.4, speed: 0.27, phase: 2.7, flapOffset: 2.6 },
+      { radius: 15, height: 18.8, speed: 0.22, phase: 4.1, flapOffset: 3.9 },
+      { radius: 29, height: 16.3, speed: 0.18, phase: 5.3, flapOffset: 5.0 },
+    ],
+    []
+  )
+
+  const featherColor = timeOfDay === 'twilight' ? '#cbd5e1' : '#ffffff'
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime()
+    birds.forEach((b, idx) => {
+      const grp = birdRefs.current[idx]
+      if (!grp) return
+      const angle = t * b.speed + b.phase
+      const nx = Math.cos(angle) * b.radius
+      const nz = Math.sin(angle) * b.radius
+      const ny = b.height + Math.sin(t * 0.9 + b.phase) * 0.85
+      grp.position.set(nx, ny, nz)
+      // Face tangent along orbit
+      grp.rotation.y = -angle
+      grp.rotation.z = 0.14
+
+      const flap = Math.sin(t * 5.6 + b.flapOffset) * 0.48
+      if (leftWingRefs.current[idx]) {
+        leftWingRefs.current[idx]!.rotation.z = flap
+      }
+      if (rightWingRefs.current[idx]) {
+        rightWingRefs.current[idx]!.rotation.z = -flap
+      }
+    })
+  })
+
+  return (
+    <group>
+      {birds.map((_, idx) => (
+        <group
+          key={idx}
+          ref={(el) => {
+            birdRefs.current[idx] = el
+          }}
+        >
+          {/* Slender body */}
+          <mesh>
+            <boxGeometry args={[0.16, 0.12, 0.56]} />
+            <meshStandardMaterial color={featherColor} roughness={0.6} />
+          </mesh>
+          {/* Flapping left & right gull wings */}
+          <mesh
+            ref={(el) => {
+              leftWingRefs.current[idx] = el
+            }}
+            position={[-0.36, 0.04, 0]}
+          >
+            <boxGeometry args={[0.68, 0.035, 0.22]} />
+            <meshStandardMaterial color={featherColor} roughness={0.65} />
+          </mesh>
+          <mesh
+            ref={(el) => {
+              rightWingRefs.current[idx] = el
+            }}
+            position={[0.36, 0.04, 0]}
+          >
+            <boxGeometry args={[0.68, 0.035, 0.22]} />
+            <meshStandardMaterial color={featherColor} roughness={0.65} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+function createSunHaloTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 126)
+    grad.addColorStop(0, 'rgba(255, 248, 224, 0.95)')
+    grad.addColorStop(0.28, 'rgba(255, 214, 145, 0.55)')
+    grad.addColorStop(0.65, 'rgba(251, 191, 36, 0.16)')
+    grad.addColorStop(1, 'rgba(251, 191, 36, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 256, 256)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 export function WorldEnvironment({
   timeOfDay,
   lowPower,
@@ -214,6 +314,8 @@ export function WorldEnvironment({
   lowPower: boolean
 }) {
   const preset = PRESETS[timeOfDay]
+  const sunHaloTex = useMemo(() => createSunHaloTexture(), [])
+  useEffect(() => () => sunHaloTex.dispose(), [sunHaloTex])
 
   const skyUniforms = useMemo(
     () => ({
@@ -280,14 +382,27 @@ export function WorldEnvironment({
         />
       </mesh>
 
-      {/* Sun / Moon Disc */}
-      <mesh position={[preset.sunPos[0] * 2.2, preset.sunPos[1] * 2.0, preset.sunPos[2] * 2.2]}>
-        <sphereGeometry args={[4.8, 20, 20]} />
-        <meshBasicMaterial color={preset.sunDiscColor} />
-      </mesh>
+      {/* Sun / Moon Disc + Additive Halo */}
+      <group position={[preset.sunPos[0] * 2.2, preset.sunPos[1] * 2.0, preset.sunPos[2] * 2.2]}>
+        <mesh>
+          <sphereGeometry args={[4.8, 20, 20]} />
+          <meshBasicMaterial color={preset.sunDiscColor} />
+        </mesh>
+        <sprite scale={[32, 32, 1]}>
+          <spriteMaterial
+            map={sunHaloTex}
+            color={preset.sunColor}
+            transparent
+            opacity={timeOfDay === 'twilight' ? 0.45 : 0.78}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </sprite>
+      </group>
 
       <DriftingClouds timeOfDay={timeOfDay} />
       <DistantArchipelago timeOfDay={timeOfDay} />
+      {!lowPower && <SoaringSeagulls timeOfDay={timeOfDay} />}
 
       {/* Animated Coastal Ocean */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]}>

@@ -3,6 +3,14 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { ZONES, type TimeOfDay } from '../data/worldData'
+import {
+  createCompassRoseTexture,
+  createMeadowTexture,
+  createRampChevronTexture,
+  createSandTexture,
+  createStonePlazaTexture,
+  createWoodPlankTexture,
+} from './proceduralTextures'
 
 function createRoadLabelTexture(label: string, accentColor: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -143,14 +151,28 @@ function PainterlyTree({
 
 export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const isTwilight = timeOfDay === 'twilight'
-  const grassColor = isTwilight ? '#2b4a3c' : timeOfDay === 'golden' ? '#5e8e53' : '#55924d'
-  const grassAccent = isTwilight ? '#223b30' : '#4a7a42'
-  const sandColor = isTwilight ? '#8c7e62' : '#e6cf9e'
-  const roadColor = isTwilight ? '#645a49' : '#d8be92'
+  const grassAccent = isTwilight ? '#8ca89a' : '#dce8d5'
   const curbColor = isTwilight ? '#4c463a' : '#baa074'
 
   const plazaHintTex = useMemo(() => createPlazaHintTexture(), [])
+  const meadowTex = useMemo(() => createMeadowTexture(timeOfDay), [timeOfDay])
+  const stoneTex = useMemo(() => createStonePlazaTexture(), [])
+  const sandTex = useMemo(() => createSandTexture(), [])
+  const woodTex = useMemo(() => createWoodPlankTexture(), [])
+  const rampTex = useMemo(() => createRampChevronTexture(), [])
+  const compassTex = useMemo(() => createCompassRoseTexture(), [])
+
   useEffect(() => () => plazaHintTex.dispose(), [plazaHintTex])
+  useEffect(() => () => meadowTex.dispose(), [meadowTex])
+  useEffect(() => {
+    return () => {
+      stoneTex.dispose()
+      sandTex.dispose()
+      woodTex.dispose()
+      rampTex.dispose()
+      compassTex.dispose()
+    }
+  }, [stoneTex, sandTex, woodTex, rampTex, compassTex])
 
   const trees = useMemo(
     () => [
@@ -215,20 +237,24 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       <RigidBody type="fixed" position={[9.2, 0.38, 7.2]} rotation={[-0.24, -0.65, 0]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[3.4, 0.3, 4.6]} />
-          <meshStandardMaterial color="#c27a3e" roughness={0.75} />
+          <meshStandardMaterial map={rampTex} roughness={0.72} />
         </mesh>
       </RigidBody>
 
       {/* Sandy Beach Base */}
       <mesh receiveShadow position={[0, -0.62, 0]}>
         <boxGeometry args={[79, 0.64, 79]} />
-        <meshStandardMaterial color={sandColor} roughness={0.94} />
+        <meshStandardMaterial
+          map={sandTex}
+          color={isTwilight ? '#9a8e74' : '#ffffff'}
+          roughness={0.94}
+        />
       </mesh>
 
       {/* Lush Sunlit Meadow Platform */}
       <mesh receiveShadow position={[0, -0.22, 0]}>
         <boxGeometry args={[71.5, 0.44, 71.5]} />
-        <meshStandardMaterial color={grassColor} roughness={0.88} />
+        <meshStandardMaterial map={meadowTex} color="#ffffff" roughness={0.88} />
       </mesh>
 
       {/* Subtle Raised Meadow Contours */}
@@ -240,18 +266,30 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       ].map(([cx, cz, w, d], i) => (
         <mesh key={`mound-${i}`} receiveShadow position={[cx, 0.08, cz]}>
           <boxGeometry args={[w, 0.16, d]} />
-          <meshStandardMaterial color={grassAccent} roughness={0.92} />
+          <meshStandardMaterial map={meadowTex} color={grassAccent} roughness={0.92} />
         </mesh>
       ))}
 
       {/* Central Sandstone Amphitheater Courtyard */}
       <mesh receiveShadow position={[0, 0.025, 0]}>
         <cylinderGeometry args={[7.4, 7.9, 0.05, 42]} />
-        <meshStandardMaterial color={roadColor} roughness={0.85} />
+        <meshStandardMaterial
+          map={stoneTex}
+          color={isTwilight ? '#9b8e7a' : '#fff8eb'}
+          roughness={0.85}
+        />
       </mesh>
       <mesh receiveShadow position={[0, 0.055, 0]}>
         <cylinderGeometry args={[4.4, 4.6, 0.02, 36]} />
-        <meshStandardMaterial color={curbColor} roughness={0.88} />
+        <meshStandardMaterial
+          map={stoneTex}
+          color={isTwilight ? '#857866' : '#f2e2c6'}
+          roughness={0.88}
+        />
+      </mesh>
+      <mesh position={[0, 0.068, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.8, 5.8]} />
+        <meshBasicMaterial map={compassTex} transparent opacity={0.82} depthWrite={false} />
       </mesh>
       <mesh position={[0, 0.072, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[6.95, 7.25, 44]} />
@@ -259,8 +297,8 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       </mesh>
 
       {/* Painted Ground Prompt on Courtyard Plaza */}
-      <mesh position={[0, 0.07, 1.4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[5.4, 1.35]} />
+      <mesh position={[0, 0.074, 2.35]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.1, 1.28]} />
         <meshBasicMaterial map={plazaHintTex} transparent depthWrite={false} />
       </mesh>
 
@@ -279,7 +317,11 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           >
             <mesh position={[0, 0.018, 0]} receiveShadow>
               <boxGeometry args={[2.6, 0.036, roadLen]} />
-              <meshStandardMaterial color={roadColor} roughness={0.88} />
+              <meshStandardMaterial
+                map={stoneTex}
+                color={isTwilight ? '#8c7e6a' : '#fff5e2'}
+                roughness={0.88}
+              />
             </mesh>
             <mesh position={[-1.4, 0.04, 0]} receiveShadow>
               <boxGeometry args={[0.2, 0.08, roadLen]} />
@@ -312,7 +354,11 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       <group position={[0, 0, 39]}>
         <mesh receiveShadow castShadow position={[0, 0.02, 0]}>
           <boxGeometry args={[5.4, 0.22, 16]} />
-          <meshStandardMaterial color="#7d5638" roughness={0.86} />
+          <meshStandardMaterial
+            map={woodTex}
+            color={isTwilight ? '#8c694b' : '#ffffff'}
+            roughness={0.86}
+          />
         </mesh>
         {[-6.5, -2.5, 1.5, 5.5].map((pz, idx) => (
           <group key={`piling-${idx}`}>
@@ -324,6 +370,36 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
               <cylinderGeometry args={[0.22, 0.24, 1.5, 10]} />
               <meshStandardMaterial color="#4e3422" roughness={0.9} />
             </mesh>
+            {/* Mooring Bollard Posts */}
+            <mesh castShadow position={[-2.4, 0.42, pz]}>
+              <cylinderGeometry args={[0.16, 0.19, 0.46, 10]} />
+              <meshStandardMaterial color="#3b2619" roughness={0.85} />
+            </mesh>
+            <mesh castShadow position={[2.4, 0.42, pz]}>
+              <cylinderGeometry args={[0.16, 0.19, 0.46, 10]} />
+              <meshStandardMaterial color="#3b2619" roughness={0.85} />
+            </mesh>
+            {/* Pier Warm Beacon Lanterns */}
+            {idx % 2 === 0 && (
+              <>
+                <mesh position={[-2.4, 0.72, pz]}>
+                  <sphereGeometry args={[0.13, 10, 10]} />
+                  <meshStandardMaterial
+                    color="#fff4d6"
+                    emissive="#f59e0b"
+                    emissiveIntensity={isTwilight ? 2.1 : 0.85}
+                  />
+                </mesh>
+                <mesh position={[2.4, 0.72, pz]}>
+                  <sphereGeometry args={[0.13, 10, 10]} />
+                  <meshStandardMaterial
+                    color="#fff4d6"
+                    emissive="#f59e0b"
+                    emissiveIntensity={isTwilight ? 2.1 : 0.85}
+                  />
+                </mesh>
+              </>
+            )}
           </group>
         ))}
       </group>

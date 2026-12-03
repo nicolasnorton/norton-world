@@ -85,8 +85,21 @@ function ZoneActivationPad({
 
 function LeadGenPavilion() {
   const dishRef = useRef<THREE.Group>(null)
-  useFrame((_, delta) => {
+  const signalRing1Ref = useRef<THREE.Mesh>(null)
+  const signalRing2Ref = useRef<THREE.Mesh>(null)
+
+  useFrame(({ clock }, delta) => {
     if (dishRef.current) dishRef.current.rotation.y += delta * 0.85
+    const t = clock.getElapsedTime()
+    ;[signalRing1Ref.current, signalRing2Ref.current].forEach((mesh, idx) => {
+      if (!mesh) return
+      const phase = (t * 0.65 + idx * 0.5) % 1
+      const scale = 0.6 + phase * 2.1
+      mesh.scale.set(scale, scale, 1)
+      mesh.position.y = 3.9 + phase * 1.15
+      const mat = mesh.material as THREE.MeshBasicMaterial
+      mat.opacity = (1 - phase) * 0.72
+    })
   })
 
   return (
@@ -124,12 +137,38 @@ function LeadGenPavilion() {
           <meshStandardMaterial color="#fde68a" side={THREE.DoubleSide} roughness={0.3} />
         </mesh>
       </group>
+      {/* Pulsing Concentric Signal Rings */}
+      <mesh ref={signalRing1Ref} position={[0, 3.9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.55, 0.68, 28]} />
+        <meshBasicMaterial color="#fbbf24" transparent opacity={0.65} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh ref={signalRing2Ref} position={[0, 3.9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.55, 0.68, 28]} />
+        <meshBasicMaterial color="#fde68a" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
     </group>
   )
 }
 
 function CrmWorkshopPavilion() {
   const stageColors = ['#38bdf8', '#f59e0b', '#34d399']
+  const orbRefs = useRef<(THREE.Mesh | null)[]>([])
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime()
+    orbRefs.current.forEach((orb, idx) => {
+      if (!orb) return
+      const prog = (t * 0.28 + idx / 3) % 1
+      const x = -2.6 + prog * 5.2
+      const hopArc = Math.abs(Math.sin(prog * Math.PI * 3)) * 0.28
+      orb.position.set(x, 1.55 + hopArc, 0)
+      const mat = orb.material as THREE.MeshStandardMaterial
+      const stageColor = prog < 0.34 ? '#38bdf8' : prog < 0.68 ? '#f59e0b' : '#34d399'
+      mat.color.set(stageColor)
+      mat.emissive.set(stageColor)
+    })
+  })
+
   return (
     <group position={[0, 0, -4.5]}>
       <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
@@ -156,6 +195,28 @@ function CrmWorkshopPavilion() {
             />
           </mesh>
         </group>
+      ))}
+      {/* Horizontal Pipeline Conduit Rail */}
+      <mesh position={[0, 1.55, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.04, 0.04, 5.4, 8]} />
+        <meshStandardMaterial color="#475569" roughness={0.4} metalness={0.5} />
+      </mesh>
+      {/* Flowing Lead Orbs Moving Through Stages */}
+      {[0, 1, 2].map((idx) => (
+        <mesh
+          key={`lead-orb-${idx}`}
+          ref={(el) => {
+            orbRefs.current[idx] = el
+          }}
+          position={[-2 + idx * 2, 1.6, 0]}
+        >
+          <sphereGeometry args={[0.2, 14, 14]} />
+          <meshStandardMaterial
+            color={stageColors[idx]}
+            emissive={stageColors[idx]}
+            emissiveIntensity={1.25}
+          />
+        </mesh>
       ))}
     </group>
   )
@@ -214,6 +275,23 @@ function AtelierGalleryPavilion() {
           <meshStandardMaterial color="#e4e4e7" />
         </mesh>
       ))}
+      {/* Reflective Water Mirror Basin */}
+      <group position={[0, 0.08, -1.65]}>
+        <mesh receiveShadow>
+          <cylinderGeometry args={[2.25, 2.38, 0.14, 32]} />
+          <meshStandardMaterial color="#d4d4d8" roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[2.02, 32]} />
+          <meshStandardMaterial
+            color="#1e4e5f"
+            metalness={0.86}
+            roughness={0.08}
+            emissive="#0e7490"
+            emissiveIntensity={0.18}
+          />
+        </mesh>
+      </group>
       {/* 4 Illuminated Exhibition Pedestals for Real Client Projects */}
       {pedestals.map((p, idx) => (
         <group key={idx} position={[p.x, 0.36, p.z]}>
@@ -266,17 +344,27 @@ function AiLabGeodesicPavilion() {
 function ContactDockLighthouseAndBoat() {
   const beamRef = useRef<THREE.Group>(null)
   const boatRef = useRef<THREE.Group>(null)
+  const wake1Ref = useRef<THREE.Mesh>(null)
+  const wake2Ref = useRef<THREE.Mesh>(null)
 
   useFrame(({ clock }, delta) => {
     if (beamRef.current) {
       beamRef.current.rotation.y += delta * 1.05
     }
+    const t = clock.getElapsedTime()
     if (boatRef.current) {
-      const t = clock.getElapsedTime()
       boatRef.current.position.y = -0.52 + Math.sin(t * 1.4) * 0.08
       boatRef.current.rotation.z = Math.sin(t * 1.1) * 0.04
       boatRef.current.rotation.x = Math.cos(t * 0.9) * 0.03
     }
+    ;[wake1Ref.current, wake2Ref.current].forEach((mesh, idx) => {
+      if (!mesh) return
+      const phase = (t * 0.42 + idx * 0.5) % 1
+      const scale = 1.0 + phase * 1.65
+      mesh.scale.set(scale, scale, 1)
+      const mat = mesh.material as THREE.MeshBasicMaterial
+      mat.opacity = (1 - phase) * 0.55
+    })
   })
 
   return (
@@ -336,6 +424,15 @@ function ContactDockLighthouseAndBoat() {
           <meshStandardMaterial color="#ffffff" roughness={0.8} />
         </mesh>
       </group>
+      {/* Expanding Boat Wake Rings */}
+      <mesh ref={wake1Ref} position={[6.5, -0.42, 20]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.1, 2.32, 32]} />
+        <meshBasicMaterial color="#e0f2fe" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh ref={wake2Ref} position={[6.5, -0.42, 20]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.1, 2.32, 32]} />
+        <meshBasicMaterial color="#bae6fd" transparent opacity={0.35} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
     </group>
   )
 }
@@ -370,6 +467,26 @@ export function ZonePavilions({
                   <boxGeometry args={[7.4, 0.48, 0.65]} />
                   <meshStandardMaterial color="#e7a95b" roughness={0.4} />
                 </mesh>
+                {/* Warm Bistro String-Light Bulbs Suspended Across the Arch */}
+                {[-2.55, -1.7, -0.85, 0, 0.85, 1.7, 2.55].map((bx, bIdx) => {
+                  const sag = (1 - (bx / 2.75) * (bx / 2.75)) * 0.24
+                  return (
+                    <group key={`arch-bulb-${bIdx}`} position={[bx, 3.16 - sag, 0.34]}>
+                      <mesh position={[0, 0.14, 0]}>
+                        <cylinderGeometry args={[0.015, 0.015, 0.16, 6]} />
+                        <meshStandardMaterial color="#1f2937" />
+                      </mesh>
+                      <mesh>
+                        <sphereGeometry args={[0.095, 10, 10]} />
+                        <meshStandardMaterial
+                          color="#fef3c7"
+                          emissive="#fbbf24"
+                          emissiveIntensity={1.65}
+                        />
+                      </mesh>
+                    </group>
+                  )
+                })}
               </group>
             )}
             {zone.id === 'leadgen' && <LeadGenPavilion />}

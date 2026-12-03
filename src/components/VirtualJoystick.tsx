@@ -1,17 +1,23 @@
-import { Zap } from 'lucide-react'
+import { ArrowUp, Zap } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { TouchVector } from '../world/PlayerRover'
 
 interface VirtualJoystickProps {
   touchInputRef: React.MutableRefObject<TouchVector>
   boostRef: React.MutableRefObject<boolean>
+  hopTriggerRef: React.MutableRefObject<boolean>
 }
 
-export function VirtualJoystick({ touchInputRef, boostRef }: VirtualJoystickProps) {
+export function VirtualJoystick({
+  touchInputRef,
+  boostRef,
+  hopTriggerRef,
+}: VirtualJoystickProps) {
   const baseRef = useRef<HTMLDivElement>(null)
   const [knob, setKnob] = useState({ x: 0, y: 0 })
   const [active, setActive] = useState(false)
   const [boosting, setBoosting] = useState(false)
+  const [hopping, setHopping] = useState(false)
   const pointerIdRef = useRef<number | null>(null)
 
   const maxRadius = 38
@@ -89,6 +95,27 @@ export function VirtualJoystick({ touchInputRef, boostRef }: VirtualJoystickProp
           }}
         />
       </div>
+
+      {/* Compact Hop Button Beside Boost (Mobile / Tablet) */}
+      <button
+        type="button"
+        aria-label="Hop rover"
+        onPointerDown={() => {
+          hopTriggerRef.current = true
+          setHopping(true)
+        }}
+        onPointerUp={() => setHopping(false)}
+        onPointerCancel={() => setHopping(false)}
+        style={{ touchAction: 'none' }}
+        className={`md:hidden fixed bottom-7 right-[88px] z-30 w-14 h-14 rounded-full flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider uppercase select-none backdrop-blur-md shadow-2xl transition-all ${
+          hopping
+            ? 'bg-sky-300 text-[#0e1418] scale-95 ring-4 ring-sky-300/35'
+            : 'bg-[#0e1418]/65 text-white border border-sky-300/45'
+        }`}
+      >
+        <ArrowUp className="w-3.5 h-3.5" />
+        <span>Hop</span>
+      </button>
 
       {/* Hold-to-Boost Button (Mobile / Tablet) */}
       <button
