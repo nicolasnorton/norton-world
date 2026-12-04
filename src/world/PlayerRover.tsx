@@ -358,8 +358,8 @@ export function PlayerRover({
       e.preventDefault()
       orbitZoomRef.current = THREE.MathUtils.clamp(
         orbitZoomRef.current + e.deltaY * 0.0008,
-        0.65,
-        1.75
+        0.55,
+        2.4
       )
     }
 
@@ -710,32 +710,32 @@ export function PlayerRover({
       // Orbital small-planet overview: pulled back cleanly in orbit so the full sphere + atmosphere glow frame in view
       tmpDesiredCam
         .copy(tmpCarPos)
-        .addScaledVector(up, (96 + pitch * 28) * zoom)
-        .addScaledVector(tmpOrbitFwd, -82 * zoom)
-        .addScaledVector(tmpOrbitRight, 26 * zoom)
-      tmpDesiredLook.copy(tmpCarPos).lerp(new THREE.Vector3(0, 0, 0), 0.85)
+        .addScaledVector(up, (68 + pitch * 20) * zoom)
+        .addScaledVector(tmpOrbitFwd, -56 * zoom)
+        .addScaledVector(tmpOrbitRight, 18 * zoom)
+      tmpDesiredLook.copy(tmpCarPos).lerp(new THREE.Vector3(0, 0, 0), 0.88)
     } else if (cameraMode === 'cinematic') {
       tmpDesiredCam
         .copy(tmpCarPos)
-        .addScaledVector(up, (2.4 + pitch * 4.5) * zoom)
-        .addScaledVector(tmpOrbitFwd, -10.8 * zoom)
-        .addScaledVector(tmpOrbitRight, 4.4 * zoom)
+        .addScaledVector(up, (4.2 + pitch * 4.5) * zoom)
+        .addScaledVector(tmpOrbitFwd, -16.0 * zoom)
+        .addScaledVector(tmpOrbitRight, 5.6 * zoom)
       tmpDesiredLook
         .copy(tmpCarPos)
         .addScaledVector(up, 1.05)
         .addScaledVector(tmpOrbitFwd, 4.2)
     } else {
-      // Regular Chase camera: lower, level framing keeping the horizon billboards visible above the car roof
-      const dist = 9.0 * zoom
-      const height = Math.max(1.55, (2.95 + pitch * 5.2) * zoom)
+      // Regular Chase camera: zoomed out to clearly show the curved small-planet horizon
+      const dist = 15.5 * zoom
+      const height = Math.max(2.4, (6.2 + pitch * 6.5) * zoom)
       tmpDesiredCam
         .copy(tmpCarPos)
         .addScaledVector(up, height)
         .addScaledVector(tmpOrbitFwd, -dist)
       tmpDesiredLook
         .copy(tmpCarPos)
-        .addScaledVector(up, 1.25)
-        .addScaledVector(tmpOrbitFwd, 5.2)
+        .addScaledVector(up, 1.1)
+        .addScaledVector(tmpOrbitFwd, 3.5)
     }
 
     if (!camInitRef.current) {

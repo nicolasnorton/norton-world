@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { TimeOfDay } from '../data/worldData'
-import { OCEAN_RADIUS, latLonToDir, surfaceQuaternion } from './planetMath'
+import { OCEAN_RADIUS, PLANET_RADIUS, latLonToDir, surfaceQuaternion } from './planetMath'
 
 interface PresetConfig {
   skyZenith: string
@@ -174,16 +174,16 @@ function OrbitingPlanetClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const clouds = useMemo(() => {
     const specs: [number, number, number, number][] = [
-      [68, -35, 73, 1.35],
-      [62, 130, 75, 1.5],
-      [25, -140, 74, 1.4],
-      [22, 48, 76, 1.6],
-      [18, -50, 73, 1.35],
-      [-28, 120, 75, 1.45],
-      [-22, -25, 74, 1.4],
-      [-45, 220, 76, 1.55],
-      [-65, -110, 74, 1.35],
-      [42, 70, 75, 1.4],
+      [68, -35, PLANET_RADIUS + 11, 1.05],
+      [62, 130, PLANET_RADIUS + 13, 1.15],
+      [25, -140, PLANET_RADIUS + 12, 1.1],
+      [22, 48, PLANET_RADIUS + 14, 1.25],
+      [18, -50, PLANET_RADIUS + 11, 1.05],
+      [-28, 120, PLANET_RADIUS + 13, 1.15],
+      [-22, -25, PLANET_RADIUS + 12, 1.1],
+      [-45, 220, PLANET_RADIUS + 14, 1.2],
+      [-65, -110, PLANET_RADIUS + 12, 1.05],
+      [42, 70, PLANET_RADIUS + 13, 1.1],
     ]
     return specs.map(([lat, lon, r, scale]) => {
       const dir = latLonToDir(lat, lon)
@@ -306,10 +306,10 @@ export function WorldEnvironment({
         castShadow={!lowPower}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
-        shadow-camera-left={-75}
-        shadow-camera-right={75}
-        shadow-camera-top={75}
-        shadow-camera-bottom={-75}
+        shadow-camera-left={-52}
+        shadow-camera-right={52}
+        shadow-camera-top={52}
+        shadow-camera-bottom={-52}
         shadow-camera-near={20}
         shadow-camera-far={340}
       />
@@ -359,7 +359,7 @@ export function WorldEnvironment({
 
       {/* Atmospheric Fresnel Halo Shell Around Planet */}
       <mesh>
-        <sphereGeometry args={[61.4, 48, 32]} />
+        <sphereGeometry args={[PLANET_RADIUS + 3.0, 48, 32]} />
         <shaderMaterial
           vertexShader={ATMO_VERT}
           fragmentShader={ATMO_FRAG}
@@ -377,7 +377,7 @@ export function WorldEnvironment({
       {!lowPower && (
         <Sparkles
           count={220}
-          scale={[175, 175, 175]}
+          scale={[120, 120, 120]}
           size={2.2}
           speed={0.22}
           opacity={timeOfDay === 'twilight' ? 0.85 : 0.4}

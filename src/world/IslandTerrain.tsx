@@ -433,16 +433,16 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
       {/* North Pole Courtyard Compass Plaza */}
       <group position={[0, PLANET_RADIUS + 0.02, 0]}>
-        <mesh position={[0, -0.43, 0]} receiveShadow>
-          <cylinderGeometry args={[6.8, 7.3, 0.96, 40]} />
+        <mesh position={[0, -0.58, 0]} receiveShadow>
+          <cylinderGeometry args={[5.6, 6.2, 1.25, 40]} />
           <meshStandardMaterial map={stoneTex} color={isTwilight ? '#9b8e7a' : '#fff8eb'} roughness={0.85} />
         </mesh>
         <mesh position={[0, 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[5.4, 5.4]} />
+          <planeGeometry args={[4.4, 4.4]} />
           <meshBasicMaterial map={compassTex} transparent opacity={0.84} depthWrite={false} />
         </mesh>
         <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[6.4, 6.7, 44]} />
+          <ringGeometry args={[5.2, 5.5, 44]} />
           <meshStandardMaterial color="#e7a95b" emissive="#e7a95b" emissiveIntensity={isTwilight ? 0.95 : 0.35} />
         </mesh>
         <mesh position={[0, 0.065, 2.35]} rotation={[-Math.PI / 2, 0, 0]}>

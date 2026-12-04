@@ -109,8 +109,8 @@ export default function App() {
   const hopTriggerRef = useRef(false)
   const telemetryRef = useRef<RoverTelemetry>({
     x: 0,
-    y: 57.82,
-    z: 4.55,
+    y: 37.88,
+    z: 2.98,
     yaw: Math.PI,
     speed: 0,
     upX: 0,
