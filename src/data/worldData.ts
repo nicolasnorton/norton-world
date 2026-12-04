@@ -31,6 +31,9 @@ export interface ProjectItem {
   isDemo: boolean
   zoneId: string
   position: [number, number, number]
+  billboardPosition: [number, number, number]
+  billboardRotationY: number
+  iframeAllowed: boolean
   description: string
   href: string
   previewImage: string
@@ -126,6 +129,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-25, 1.8, 2],
+    billboardPosition: [-12.5, 0, -24],
+    billboardRotationY: 0.34,
+    iframeAllowed: true,
     description: 'Interactive skin assessment concept and clinical treatment booking flow for Mónica Mejía in Cuenca.',
     href: 'https://mm-centro-estetico.nicolasnorton.workers.dev/',
     previewImage: '/previews/mm-centro.jpg',
@@ -139,6 +145,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-14, 1.8, 14],
+    billboardPosition: [-195, 0, 18],
+    billboardRotationY: 1.48,
+    iframeAllowed: false,
     description: 'High-contrast 3D showcase and visual identity build for HIMIKO — A Society of Visual Creators.',
     href: 'https://himikostudio.com/',
     previewImage: '/previews/himiko.jpg',
@@ -152,6 +161,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-14, 1.8, 2],
+    billboardPosition: [-192, 0, 4],
+    billboardRotationY: 0.72,
+    iframeAllowed: true,
     description:
       'Digital political consultancy platform for Latin America featuring data intelligence, strategy, and Simulador Social.',
     href: 'https://polinauta.com/',
@@ -166,6 +178,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-25, 1.8, 13],
+    billboardPosition: [-191, 0, 31],
+    billboardRotationY: 2.2,
+    iframeAllowed: false,
     description: 'Curated wine catalog, tasting discovery flow, and sommelier ordering journey for Vinardos.',
     href: 'https://vinardos.com/',
     previewImage: '/previews/vinardos.jpg',
@@ -179,6 +194,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-20, 1.8, 8],
+    billboardPosition: [12.5, 0, -24],
+    billboardRotationY: -0.34,
+    iframeAllowed: true,
     description: 'Bespoke studio showcase with an interactive draggable wall of custom client and concept websites.',
     href: 'https://www.lasintentica.com/',
     previewImage: '/previews/lasintentica.jpg',
@@ -192,6 +210,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'leadgen',
     position: [-16, 1.8, -20],
+    billboardPosition: [-36, 0, -52],
+    billboardRotationY: -0.45,
+    iframeAllowed: true,
     description: 'Fictional Charlotte HVAC demo wired to Supabase, GoHighLevel pipeline stages, SMS/email, and booking.',
     href: 'https://ridgeline-hvac.pages.dev/',
     previewImage: '/previews/ridgeline-hvac.jpg',
@@ -205,6 +226,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ailab',
     position: [14, 1.8, 23],
+    billboardPosition: [-15, 0, -184],
+    billboardRotationY: 0.42,
+    iframeAllowed: true,
     description: 'Fictional Austin dental demo with fixed knowledge base, 911 guardrails, calendar booking, and human handoff.',
     href: 'https://willowbrook-dental-d1d.pages.dev/',
     previewImage: '/previews/willowbrook-dental.jpg',
@@ -218,6 +242,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ailab',
     position: [0, 1.8, -172],
+    billboardPosition: [15, 0, -184],
+    billboardRotationY: -0.42,
+    iframeAllowed: true,
     description: 'AI receptionist landing experience demonstrating fixed-KB answers, GoHighLevel booking, and escalation rules.',
     href: 'https://beacon-ai-273.pages.dev/',
     previewImage: '/previews/beacon-ai.jpg',
@@ -231,6 +258,9 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ads',
     position: [26, 1.8, 4],
+    billboardPosition: [192, 0, 0],
+    billboardRotationY: -0.68,
+    iframeAllowed: true,
     description: 'Fictional CPQL reporting dashboard pairing live demo GA4 events with transparently labeled Example data.',
     href: 'https://ridgeline-insights.pages.dev/',
     previewImage: '/previews/ridgeline-insights.jpg',

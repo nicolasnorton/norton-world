@@ -7,6 +7,7 @@ import { InteractiveProps } from '../world/InteractiveProps'
 import { IslandTerrain } from '../world/IslandTerrain'
 import { PlayerRover, type RoverTelemetry, type TouchVector } from '../world/PlayerRover'
 import { TireTracks } from '../world/TireTracks'
+import { WorkBillboards } from '../world/WorkBillboards'
 import { WorldEnvironment } from '../world/WorldEnvironment'
 import { ZonePavilions } from '../world/ZonePavilions'
 
@@ -90,6 +91,7 @@ export function WorldScene({
       <GrassField timeOfDay={timeOfDay} lowPower={lowPower} telemetryRef={telemetryRef} />
       <TireTracks lowPower={lowPower} telemetryRef={telemetryRef} />
       <ZonePavilions activeZoneId={activeZoneId} onSelectZone={onSelectZone} />
+      <WorkBillboards telemetryRef={telemetryRef} lowPower={lowPower} timeOfDay={timeOfDay} />
     </Canvas>
   )
 }
