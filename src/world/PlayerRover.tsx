@@ -448,19 +448,19 @@ export function PlayerRover({
       )
 
       const forwardSpeed = velRef.current.dot(fwd)
-      const speedFactor = THREE.MathUtils.clamp(Math.abs(forwardSpeed) / 3.2, 0.35, 1.15)
+      const speedFactor = THREE.MathUtils.clamp(Math.abs(forwardSpeed) / 3.5, 0.4, 1.0)
       const sign = forwardSpeed >= -0.6 ? 1 : -1
-      const yawDelta = currentSteerRef.current * 4.4 * dt * speedFactor * sign
+      const yawDelta = currentSteerRef.current * 2.65 * dt * speedFactor * sign
       if (Math.abs(yawDelta) > 1e-5) {
         tmpDq.setFromAxisAngle(up, yawDelta)
         fwd.applyQuaternion(tmpDq).normalize()
       }
 
       // Forward / reverse acceleration & car-model flavor handling
-      const baseMax = boosting ? 28 : 18.5
+      const baseMax = boosting ? 24 : 16
       const modelMul = carModel === 'gt' ? 1.15 : carModel === 'cyber' ? 1.08 : carModel === 'retro' ? 0.94 : 1.0
       const maxSpeed = (inWater ? baseMax * 0.58 : baseMax) * modelMul
-      const accel = boosting ? 48 : 34
+      const accel = boosting ? 38 : 26
 
       if (Math.abs(throttle) > 0.05) {
         velRef.current.addScaledVector(fwd, throttle * accel * dt)
@@ -715,32 +715,32 @@ export function PlayerRover({
       // Orbital small-planet overview: pulled back cleanly in orbit so the full sphere + atmosphere glow frame in view
       tmpDesiredCam
         .copy(tmpCarPos)
-        .addScaledVector(up, (68 + pitch * 20) * zoom)
-        .addScaledVector(tmpOrbitFwd, -56 * zoom)
-        .addScaledVector(tmpOrbitRight, 18 * zoom)
-      tmpDesiredLook.copy(tmpCarPos).lerp(new THREE.Vector3(0, 0, 0), 0.88)
+        .addScaledVector(up, (86 + pitch * 24) * zoom)
+        .addScaledVector(tmpOrbitFwd, -72 * zoom)
+        .addScaledVector(tmpOrbitRight, 22 * zoom)
+      tmpDesiredLook.copy(tmpCarPos).lerp(new THREE.Vector3(0, 0, 0), 0.86)
     } else if (cameraMode === 'cinematic') {
       tmpDesiredCam
         .copy(tmpCarPos)
-        .addScaledVector(up, (4.2 + pitch * 4.5) * zoom)
-        .addScaledVector(tmpOrbitFwd, -16.0 * zoom)
-        .addScaledVector(tmpOrbitRight, 5.6 * zoom)
+        .addScaledVector(up, (3.6 + pitch * 4.5) * zoom)
+        .addScaledVector(tmpOrbitFwd, -14.5 * zoom)
+        .addScaledVector(tmpOrbitRight, 5.0 * zoom)
       tmpDesiredLook
         .copy(tmpCarPos)
         .addScaledVector(up, 1.05)
         .addScaledVector(tmpOrbitFwd, 4.2)
     } else {
-      // Regular Chase camera: zoomed out to clearly show the curved small-planet horizon
-      const dist = 15.5 * zoom
-      const height = Math.max(2.4, (6.2 + pitch * 6.5) * zoom)
+      // Regular Chase camera: calm elevated horizon framing showing planet curvature
+      const dist = 13.5 * zoom
+      const height = Math.max(2.2, (4.8 + pitch * 5.5) * zoom)
       tmpDesiredCam
         .copy(tmpCarPos)
         .addScaledVector(up, height)
         .addScaledVector(tmpOrbitFwd, -dist)
       tmpDesiredLook
         .copy(tmpCarPos)
-        .addScaledVector(up, 1.1)
-        .addScaledVector(tmpOrbitFwd, 3.5)
+        .addScaledVector(up, 1.15)
+        .addScaledVector(tmpOrbitFwd, 4.5)
     }
 
     if (!camInitRef.current) {
@@ -749,10 +749,10 @@ export function PlayerRover({
       smoothedCamUpRef.current.copy(up)
       camInitRef.current = true
     } else {
-      const camAlpha = 1 - Math.exp(-(cameraMode === 'hood' ? 22 : 9.5) * dt)
+      const camAlpha = 1 - Math.exp(-(cameraMode === 'hood' ? 18 : 6.5) * dt)
       smoothedCamPosRef.current.lerp(tmpDesiredCam, camAlpha)
       smoothedLookAtRef.current.lerp(tmpDesiredLook, camAlpha)
-      smoothedCamUpRef.current.lerp(up, 1 - Math.exp(-8.5 * dt)).normalize()
+      smoothedCamUpRef.current.lerp(up, 1 - Math.exp(-5.0 * dt)).normalize()
     }
 
     camera.up.copy(smoothedCamUpRef.current)

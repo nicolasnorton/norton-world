@@ -28,6 +28,7 @@ function minAngularDistanceToSegment(dir: THREE.Vector3, a: THREE.Vector3, b: TH
 }
 import {
   createCompassRoseTexture,
+  createMeadowTexture,
   createRampChevronTexture,
   createStonePlazaTexture,
   createWoodPlankTexture,
@@ -324,6 +325,11 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const woodTex = useMemo(() => createWoodPlankTexture(), [])
   const rampTex = useMemo(() => createRampChevronTexture(), [])
   const compassTex = useMemo(() => createCompassRoseTexture(), [])
+  const meadowTex = useMemo(() => {
+    const tex = createMeadowTexture(timeOfDay)
+    tex.repeat.set(16, 16)
+    return tex
+  }, [timeOfDay])
 
   useEffect(() => {
     return () => {
@@ -334,6 +340,8 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       compassTex.dispose()
     }
   }, [plazaHintTex, stoneTex, woodTex, rampTex, compassTex])
+
+  useEffect(() => () => meadowTex.dispose(), [meadowTex])
 
   const northPole = useMemo(() => latLonToDir(90, 0), [])
   const ramp1Dir = useMemo(() => latLonToDir(74, 42), [])
@@ -380,7 +388,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
     const tOut: { dir: THREE.Vector3; s: number }[] = []
     let guard = 0
-    while (tOut.length < 44 && guard < 1200) {
+    while (tOut.length < 26 && guard < 1200) {
       guard++
       const u = rand() * 2 - 1
       const theta = rand() * Math.PI * 2
@@ -388,13 +396,13 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
       if (!isOnLand(dir, -0.09)) continue
       if (!isClearOfPathsAndFeatures(dir, 0.26)) continue
-      if (tOut.some((t) => dir.angleTo(t.dir) < 0.09)) continue
+      if (tOut.some((t) => dir.angleTo(t.dir) < 0.12)) continue
       tOut.push({ dir, s: 0.95 + rand() * 0.35 })
     }
 
     const rOut: { dir: THREE.Vector3; s: number; rot: number }[] = []
     guard = 0
-    while (rOut.length < 24 && guard < 600) {
+    while (rOut.length < 14 && guard < 600) {
       guard++
       const u = rand() * 2 - 1
       const theta = rand() * Math.PI * 2
@@ -412,7 +420,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     const palette = ['#fb7185', '#f59e0b', '#f472b6', '#34d399', '#a78bfa']
     const bOut: { dir: THREE.Vector3; bloom: string }[] = []
     guard = 0
-    while (bOut.length < 18 && guard < 500) {
+    while (bOut.length < 10 && guard < 500) {
       guard++
       const u = rand() * 2 - 1
       const theta = rand() * Math.PI * 2
@@ -430,7 +438,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     <group>
       {/* Sculpted Continuous Continent & Beach Sphere Core */}
       <mesh geometry={planetGeo} receiveShadow castShadow>
-        <meshStandardMaterial vertexColors roughness={0.86} metalness={0.04} />
+        <meshStandardMaterial map={meadowTex} vertexColors roughness={0.82} metalness={0.03} />
       </mesh>
 
       {/* North Pole Courtyard Curved Spherical-Cap Plaza */}

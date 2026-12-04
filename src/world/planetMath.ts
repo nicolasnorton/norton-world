@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
-export const PLANET_RADIUS = 38
-export const OCEAN_RADIUS = 37.74
+export const PLANET_RADIUS = 52
+export const OCEAN_RADIUS = 51.72
 
 export function latLonToDir(latDeg: number, lonDeg: number): THREE.Vector3 {
   const lat = (latDeg * Math.PI) / 180

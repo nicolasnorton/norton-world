@@ -24,18 +24,18 @@ interface PresetConfig {
 
 const PRESETS: Record<TimeOfDay, PresetConfig> = {
   golden: {
-    skyZenith: '#142b47',
-    skyMid: '#3a6b96',
-    skyHorizon: '#f6c890',
+    skyZenith: '#1b4978',
+    skyMid: '#4c86b8',
+    skyHorizon: '#ffd39e',
     fogColor: '#1f3654',
     sunPos: [140, 88, -110],
-    sunColor: '#ffcf8b',
-    sunIntensity: 2.3,
+    sunColor: '#fff0d4',
+    sunIntensity: 2.6,
     hemiSky: '#a8d5f2',
     hemiGround: '#4a5568',
     hemiIntensity: 1.05,
-    waterShallow: '#26b0ad',
-    waterDeep: '#0a486b',
+    waterShallow: '#2dd4bf',
+    waterDeep: '#0c4a6e',
     sunDiscColor: '#ffe9ba',
     atmoColor: '#fbbf24',
   },
@@ -306,10 +306,10 @@ export function WorldEnvironment({
         castShadow={!lowPower}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
-        shadow-camera-left={-52}
-        shadow-camera-right={52}
-        shadow-camera-top={52}
-        shadow-camera-bottom={-52}
+        shadow-camera-left={-66}
+        shadow-camera-right={66}
+        shadow-camera-top={66}
+        shadow-camera-bottom={-66}
         shadow-camera-near={20}
         shadow-camera-far={340}
       />
@@ -377,7 +377,7 @@ export function WorldEnvironment({
       {!lowPower && (
         <Sparkles
           count={220}
-          scale={[120, 120, 120]}
+          scale={[155, 155, 155]}
           size={2.2}
           speed={0.22}
           opacity={timeOfDay === 'twilight' ? 0.85 : 0.4}

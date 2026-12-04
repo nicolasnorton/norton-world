@@ -41,7 +41,7 @@ function ProjectBillboard({
     const dx = telemetryRef.current.x - billboardPos.x
     const dy = telemetryRef.current.y - billboardPos.y
     const dz = telemetryRef.current.z - billboardPos.z
-    return Math.hypot(dx, dy, dz) < 36
+    return Math.hypot(dx, dy, dz) < 22
   })
   const [interactive, setInteractive] = useState(false)
   const [manualLive, setManualLive] = useState(false)
@@ -89,7 +89,7 @@ function ProjectBillboard({
       telemetryRef.current.y - billboardPos.y,
       telemetryRef.current.z - billboardPos.z
     )
-    const visibleHtml = frontDot > 0.12 && planetDot > 0.14 && rovDist < 38
+    const visibleHtml = frontDot > 0.14 && planetDot > 0.18 && rovDist < 26
     if (htmlBoxRef.current) {
       htmlBoxRef.current.style.display = visibleHtml ? 'flex' : 'none'
     }
@@ -98,7 +98,7 @@ function ProjectBillboard({
     if (checkTimerRef.current < 0.25) return
     checkTimerRef.current = 0
 
-    const shouldBeNear = rovDist < 34 && planetDot > 0.18
+    const shouldBeNear = rovDist < 22 && planetDot > 0.22
     if (shouldBeNear !== isNear) {
       setIsNear(shouldBeNear)
       if (!shouldBeNear) {
@@ -107,7 +107,7 @@ function ProjectBillboard({
         setInteractive(false)
       }
     }
-    if (interactive && (rovDist > 28 || !visibleHtml)) {
+    if (interactive && (rovDist > 24 || !visibleHtml)) {
       setInteractive(false)
     }
   })
@@ -115,7 +115,7 @@ function ProjectBillboard({
   const showLiveIframe = isNear && project.iframeAllowed && (!lowPower || manualLive)
 
   return (
-    <group position={billboardPos} quaternion={billboardQuat} scale={0.58}>
+    <group position={billboardPos} quaternion={billboardQuat} scale={0.54}>
       {/* Concrete Footing Pads */}
       {[-3.1, 3.1].map((px, idx) => (
         <group key={`pillar-${idx}`} position={[px, 0, 0]}>

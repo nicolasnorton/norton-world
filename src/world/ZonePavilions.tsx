@@ -69,7 +69,7 @@ function ZoneActivationPad({
     ringRef.current.scale.set(pulse, pulse, 1)
   })
 
-  const theta = (radius * 0.88) / PLANET_RADIUS
+  const theta = (radius * 0.78) / PLANET_RADIUS
   const padRadius = PLANET_RADIUS + 0.032
   const rimRadius = PLANET_RADIUS + 0.055
   const ringY = rimRadius * Math.cos(theta) - PLANET_RADIUS
@@ -79,10 +79,10 @@ function ZoneActivationPad({
     <group>
       <mesh position={[0, -PLANET_RADIUS, 0]} receiveShadow>
         <sphereGeometry args={[padRadius, 36, 10, 0, Math.PI * 2, 0, theta]} />
-        <meshStandardMaterial color={color} opacity={active ? 0.28 : 0.14} transparent roughness={0.5} />
+        <meshStandardMaterial color={color} opacity={active ? 0.2 : 0.08} transparent roughness={0.5} />
       </mesh>
       <mesh ref={ringRef} position={[0, ringY, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[ringMajorR, 0.11, 10, 48]} />
+        <torusGeometry args={[ringMajorR, 0.06, 10, 48]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
