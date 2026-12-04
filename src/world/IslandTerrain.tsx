@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { ZONES, type TimeOfDay } from '../data/worldData'
+import { ALLOWED_PROJECTS, ZONES, type TimeOfDay } from '../data/worldData'
 import {
   PLANET_BRIDGES,
   PLANET_RADIUS,
@@ -9,10 +9,23 @@ import {
   facingQuaternion,
   isOnLand,
   latLonToDir,
+  minAngularDistanceToBridge,
   planetSurfaceRadius,
   surfacePosition,
   surfaceQuaternion,
 } from './planetMath'
+
+function minAngularDistanceToSegment(dir: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
+  const n = new THREE.Vector3().crossVectors(a, b)
+  if (n.lengthSq() < 1e-6) return dir.angleTo(a)
+  n.normalize()
+  const crossA = new THREE.Vector3().crossVectors(n, a)
+  const crossB = new THREE.Vector3().crossVectors(b, n)
+  if (dir.dot(crossA) >= 0 && dir.dot(crossB) >= 0) {
+    return Math.abs(Math.asin(THREE.MathUtils.clamp(dir.dot(n), -1, 1)))
+  }
+  return Math.min(dir.angleTo(a), dir.angleTo(b))
+}
 import {
   createCompassRoseTexture,
   createRampChevronTexture,
@@ -322,65 +335,18 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     }
   }, [plazaHintTex, stoneTex, woodTex, rampTex, compassTex])
 
-  // Deterministic trees & boulders across Mainland + 3 Equatorial Continents
-  const { trees, rocks, bushes } = useMemo(() => {
-    let seed = 9001
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647
-      return (seed - 1) / 2147483646
-    }
-
-    const tOut: { dir: THREE.Vector3; s: number }[] = []
-    let guard = 0
-    while (tOut.length < 44 && guard < 600) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      if (!isOnLand(dir, -0.09)) continue
-      // Keep clear of all 7 zones & Courtyard plaza
-      const nearZone = ZONES.some((z) => dir.angleTo(new THREE.Vector3(...z.dir)) < 0.21)
-      if (nearZone) continue
-      tOut.push({ dir, s: 0.95 + rand() * 0.35 })
-    }
-
-    const rOut: { dir: THREE.Vector3; s: number; rot: number }[] = []
-    guard = 0
-    while (rOut.length < 24 && guard < 400) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      const edge = continentSignedAngle(dir)
-      if (edge < -0.07 || edge > 0.02) continue
-      rOut.push({ dir, s: 1.3 + rand() * 0.9, rot: rand() * Math.PI * 2 })
-    }
-
-    const palette = ['#fb7185', '#f59e0b', '#f472b6', '#34d399', '#a78bfa']
-    const bOut: { dir: THREE.Vector3; bloom: string }[] = []
-    guard = 0
-    while (bOut.length < 18 && guard < 300) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      if (!isOnLand(dir, -0.07)) continue
-      if (ZONES.some((z) => dir.angleTo(new THREE.Vector3(...z.dir)) < 0.16)) continue
-      bOut.push({ dir, bloom: palette[bOut.length % palette.length] })
-    }
-
-    return { trees: tOut, rocks: rOut, bushes: bOut }
-  }, [])
+  const northPole = useMemo(() => latLonToDir(90, 0), [])
+  const ramp1Dir = useMemo(() => latLonToDir(74, 42), [])
+  const ramp2Dir = useMemo(() => latLonToDir(72, -162), [])
+  const campfireDir = useMemo(() => latLonToDir(58, 138), [])
+  const pierDir = useMemo(() => latLonToDir(47.5, 90), [])
 
   const roadPairs = useMemo(() => {
     const pole = latLonToDir(90, 0)
     const pairs: [THREE.Vector3, THREE.Vector3][] = [
       [pole, latLonToDir(62, -132)], // Lead Gen
       [pole, latLonToDir(62, -48)],  // CRM
-      [pole, latLonToDir(56, 90)],   // Contact Dock
+      [pole, latLonToDir(57.5, 90)], // Contact Dock
       [pole, latLonToDir(51, 0)],    // East Bridge approach
       [pole, latLonToDir(51, 180)],  // West Bridge approach
       [pole, latLonToDir(51, -90)],  // North Bridge approach
@@ -391,11 +357,72 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
     return pairs
   }, [])
 
-  const northPole = useMemo(() => latLonToDir(90, 0), [])
-  const ramp1Dir = useMemo(() => latLonToDir(74, 42), [])
-  const ramp2Dir = useMemo(() => latLonToDir(72, -162), [])
-  const campfireDir = useMemo(() => latLonToDir(58, 138), [])
-  const pierDir = useMemo(() => latLonToDir(47.5, 90), [])
+  // Deterministic trees & boulders across Mainland + 3 Equatorial Continents (cleared from roads, billboards & landmarks)
+  const { trees, rocks, bushes } = useMemo(() => {
+    let seed = 9001
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647
+      return (seed - 1) / 2147483646
+    }
+
+    const landmarkDirs = [pierDir, ramp1Dir, ramp2Dir, campfireDir]
+    const billboardDirs = ALLOWED_PROJECTS.map((p) => new THREE.Vector3(...p.billboardDir).normalize())
+    const zoneDirs = ZONES.map((z) => new THREE.Vector3(...z.dir).normalize())
+
+    const isClearOfPathsAndFeatures = (dir: THREE.Vector3, minZoneRad: number) => {
+      if (zoneDirs.some((zd) => dir.angleTo(zd) < minZoneRad)) return false
+      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.15)) return false
+      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.12)) return false
+      if (minAngularDistanceToBridge(dir) < 0.09) return false
+      if (roadPairs.some(([a, b]) => minAngularDistanceToSegment(dir, a, b) < 0.075)) return false
+      return true
+    }
+
+    const tOut: { dir: THREE.Vector3; s: number }[] = []
+    let guard = 0
+    while (tOut.length < 44 && guard < 1200) {
+      guard++
+      const u = rand() * 2 - 1
+      const theta = rand() * Math.PI * 2
+      const s = Math.sqrt(1 - u * u)
+      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
+      if (!isOnLand(dir, -0.09)) continue
+      if (!isClearOfPathsAndFeatures(dir, 0.2)) continue
+      if (tOut.some((t) => dir.angleTo(t.dir) < 0.085)) continue
+      tOut.push({ dir, s: 0.95 + rand() * 0.35 })
+    }
+
+    const rOut: { dir: THREE.Vector3; s: number; rot: number }[] = []
+    guard = 0
+    while (rOut.length < 24 && guard < 600) {
+      guard++
+      const u = rand() * 2 - 1
+      const theta = rand() * Math.PI * 2
+      const s = Math.sqrt(1 - u * u)
+      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
+      const edge = continentSignedAngle(dir)
+      if (edge < -0.07 || edge > 0.02) continue
+      if (minAngularDistanceToBridge(dir) < 0.09) continue
+      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.11)) continue
+      rOut.push({ dir, s: 1.3 + rand() * 0.9, rot: rand() * Math.PI * 2 })
+    }
+
+    const palette = ['#fb7185', '#f59e0b', '#f472b6', '#34d399', '#a78bfa']
+    const bOut: { dir: THREE.Vector3; bloom: string }[] = []
+    guard = 0
+    while (bOut.length < 18 && guard < 500) {
+      guard++
+      const u = rand() * 2 - 1
+      const theta = rand() * Math.PI * 2
+      const s = Math.sqrt(1 - u * u)
+      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
+      if (!isOnLand(dir, -0.07)) continue
+      if (!isClearOfPathsAndFeatures(dir, 0.17)) continue
+      bOut.push({ dir, bloom: palette[bOut.length % palette.length] })
+    }
+
+    return { trees: tOut, rocks: rOut, bushes: bOut }
+  }, [roadPairs, pierDir, ramp1Dir, ramp2Dir, campfireDir])
 
   return (
     <group>

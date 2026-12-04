@@ -92,7 +92,7 @@ function ProjectBillboard({
   const showLiveIframe = isNear && project.iframeAllowed && (!lowPower || manualLive)
 
   return (
-    <group position={billboardPos} quaternion={billboardQuat}>
+    <group position={billboardPos} quaternion={billboardQuat} scale={0.72}>
       {/* Concrete Footing Pads */}
       {[-3.1, 3.1].map((px, idx) => (
         <group key={`pillar-${idx}`} position={[px, 0, 0]}>

@@ -117,7 +117,7 @@ function RadialBeachBall({
   const stRef = useRef({
     dir: initialDir.clone().normalize(),
     vel: new THREE.Vector3(),
-    alt: 0.72,
+    alt: 0.48,
     vRad: 0,
   })
 
@@ -136,14 +136,14 @@ function RadialBeachBall({
         st.vRad = Math.max(st.vRad, 5.2)
       }
     }
-    if (st.vel.lengthSq() > 0.001 || st.alt > 0.72 || st.vRad > 0) {
+    if (st.vel.lengthSq() > 0.001 || st.alt > 0.48 || st.vRad > 0) {
       st.dir.addScaledVector(st.vel, dt / PLANET_RADIUS).normalize()
       st.vel.addScaledVector(st.dir, -st.vel.dot(st.dir))
       st.vel.multiplyScalar(Math.exp(-1.6 * dt))
       st.vRad -= 18 * dt
       st.alt += st.vRad * dt
-      if (st.alt <= 0.72) {
-        st.alt = 0.72
+      if (st.alt <= 0.48) {
+        st.alt = 0.48
         if (st.vRad < -1.2) st.vRad = -st.vRad * 0.65
         else st.vRad = 0
       }
@@ -159,8 +159,8 @@ function RadialBeachBall({
   })
 
   return (
-    <mesh ref={meshRef} position={surfacePosition(initialDir, 0.72)} castShadow receiveShadow>
-      <sphereGeometry args={[0.72, 20, 20]} />
+    <mesh ref={meshRef} position={surfacePosition(initialDir, 0.48)} castShadow receiveShadow>
+      <sphereGeometry args={[0.48, 20, 20]} />
       <meshStandardMaterial map={tex} roughness={0.28} />
     </mesh>
   )
@@ -250,7 +250,7 @@ export function InteractiveProps({
     })
   }, [])
 
-  const ballDir = useMemo(() => new THREE.Vector3(4.8, PLANET_RADIUS, 3.2).normalize(), [])
+  const ballDir = useMemo(() => new THREE.Vector3(7.4, PLANET_RADIUS, 4.4).normalize(), [])
   const goalDir = useMemo(() => latLonToDir(74, 18), [])
   const stuntDir = useMemo(() => latLonToDir(76, 48), [])
   const espressoDir = useMemo(() => latLonToDir(43.5, 90), [])
