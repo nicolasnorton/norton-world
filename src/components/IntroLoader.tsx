@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NortonLogo } from './NortonLogo'
 
 interface IntroLoaderProps {
   ready: boolean
@@ -103,15 +104,9 @@ export function IntroLoader({ ready, onComplete, onOpenHtml }: IntroLoaderProps)
       </div>
 
       {/* Brand Wordmark & Subtitle */}
-      <div className="relative text-center space-y-2 max-w-sm">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-mono tracking-widest uppercase text-[#e7a95b]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#e7a95b] animate-pulse" />
-          <span>Norton World • Planet Engine</span>
-        </div>
-
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Nicolás Norton
-        </h1>
+      <div className="relative flex flex-col items-center text-center space-y-2.5 max-w-sm">
+        <h1 className="sr-only">Nicolás Norton — Interactive 3D Planet Portfolio</h1>
+        <NortonLogo size="lg" tone="light" />
         <p className="text-xs sm:text-sm text-slate-400">
           Driving websites, CRM pipelines &amp; AI systems across a live 3D mini-planet.
         </p>

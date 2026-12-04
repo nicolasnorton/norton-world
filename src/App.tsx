@@ -3,6 +3,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
 import { IntroLoader } from './components/IntroLoader'
 import { Minimap } from './components/Minimap'
+import { NortonLogo } from './components/NortonLogo'
 import { VirtualJoystick } from './components/VirtualJoystick'
 import { ZoneDrawer } from './components/ZoneDrawer'
 import { CAMERA_MODES, CAR_MODELS, ZONES, type CameraMode, type CarModelId, type TimeOfDay } from './data/worldData'
@@ -282,11 +283,9 @@ export default function App() {
         <button
           type="button"
           onClick={() => teleportToZone('courtyard')}
-          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 rounded-full world-glass px-2.5 py-1.5 sm:px-3.5 sm:py-2 cursor-pointer hover:border-[#e7a95b]/60 transition-colors shrink-0 whitespace-nowrap"
+          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 rounded-full world-glass px-2.5 py-1 sm:px-3 sm:py-1.5 cursor-pointer hover:border-[#e7a95b]/60 transition-colors shrink-0 whitespace-nowrap"
         >
-          <span className="w-2 h-2 rounded-full bg-[#e7a95b] shrink-0" />
-          <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
-          <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
+          <NortonLogo compact size="sm" tone="light" />
           <span className="text-[11px] text-slate-300 hidden xl:inline">
             • WASD Drive • Space Jump • G Car • V Camera • $50/hr
           </span>

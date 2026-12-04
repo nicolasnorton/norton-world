@@ -1,8 +1,19 @@
-import { AlertCircle, ArrowUpRight, Compass, Expand, Gamepad2, Globe, MessageCircle, Sparkles, X } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Compass,
+  Expand,
+  Gamepad2,
+  MessageCircle,
+  Moon,
+  Sun,
+  X,
+} from 'lucide-react'
 import { Suspense, lazy, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ALLOWED_PROJECTS, ZONES, type ProjectItem } from '../data/worldData'
 import { getWhatsAppUrl } from '../lib/whatsappLink'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
+import { NortonLogo } from './NortonLogo'
 
 const LazyHtmlLandingCanvas = lazy(() =>
   import('./HtmlLandingCanvas').then((mod) => ({ default: mod.HtmlLandingCanvas }))
@@ -14,9 +25,16 @@ interface HtmlFallbackProps {
 }
 
 type FilterKind = 'all' | 'client' | 'demo'
+type ThemeMode = 'light' | 'dark'
+type SectionId = 'html-work' | 'html-services' | 'html-contact'
 
 export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const mockMode = isMockModeEnabled()
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    if (typeof window === 'undefined') return 'light'
+    return window.localStorage.getItem('norton-html-theme') === 'dark' ? 'dark' : 'light'
+  })
+  const [activeSection, setActiveSection] = useState<SectionId | null>(null)
   const [filter, setFilter] = useState<FilterKind>('all')
   const [activePreview, setActivePreview] = useState<ProjectItem | null>(null)
   const previewDialogRef = useRef<HTMLDialogElement>(null)
@@ -35,6 +53,35 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
   const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('norton-html-theme', theme)
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  }, [theme])
+
+  // Active nav scroll-spy using IntersectionObserver
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
+    const ids: SectionId[] = ['html-work', 'html-services', 'html-contact']
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id as SectionId)
+          }
+        }
+      },
+      { rootMargin: '-32% 0px -55% 0px', threshold: 0.05 }
+    )
+    ids.forEach((id) => {
+      const el = document.getElementById(id)
+      if (el) obs.observe(el)
+    })
+    return () => obs.disconnect()
+  }, [])
 
   // Progressive-enhancement fallback for browsers without native animation-timeline: scroll()
   useEffect(() => {
@@ -124,7 +171,6 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   }
 
   const serviceZones = ZONES.filter((z) => z.id !== 'courtyard' && z.id !== 'dock')
-
   const filteredProjects = ALLOWED_PROJECTS.filter((proj) => {
     if (filter === 'client') return !proj.isDemo
     if (filter === 'demo') return proj.isDemo
@@ -135,8 +181,12 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const demoCount = ALLOWED_PROJECTS.filter((p) => p.isDemo).length
 
   return (
-    <div className="relative min-h-screen bg-[#070b10] text-[#f6f4ef] overflow-x-hidden">
-      {/* Scroll progress bar driven by CSS scroll() timeline */}
+    <div
+      data-theme={theme}
+      className="html-portfolio relative min-h-screen overflow-x-clip transition-colors duration-200"
+      style={{ backgroundColor: 'var(--hp-bg)', color: 'var(--hp-ink)' }}
+    >
+      {/* Top Hairline Scroll Progress Bar */}
       <div id="html-scroll-progress" ref={progressRef} aria-hidden="true" />
 
       {/* Screen-reader polite validation & status announcer */}
@@ -146,204 +196,306 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
       <a
         href="#hero-heading"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#e7a95b] focus:text-[#070b10] focus:font-semibold focus:rounded-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:font-semibold focus:rounded-lg"
+        style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
       >
         Skip to content
       </a>
 
-      {/* Interactive 3D Archipelago Miniature Diorama Background */}
-      <Suspense fallback={null}>
-        <LazyHtmlLandingCanvas reducedMotion={reducedMotion} />
-      </Suspense>
-
-      {/* Sticky Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b10]/75 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <a href="#top" className="flex items-center gap-2.5 text-[#f6f4ef] hover:opacity-90">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#e7a95b] shadow-[0_0_12px_#e7a95b]" aria-hidden="true" />
-            <span className="font-bold text-base sm:text-lg tracking-tight">Nicolás Norton</span>
+      {/* Clean Sticky Architectural Header */}
+      <header
+        className="sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-200"
+        style={{ backgroundColor: 'var(--hp-header)', borderColor: 'var(--hp-border)' }}
+      >
+        <div className="max-w-6xl mx-auto px-5 py-3.5 flex items-center justify-between gap-3">
+          <a href="#top" className="hover:opacity-85 transition-opacity shrink-0">
+            <NortonLogo compact size="md" />
           </a>
 
-          <nav className="flex flex-wrap items-center gap-4 sm:gap-5 text-xs sm:text-sm text-[#9eb0c2]" aria-label="Primary navigation">
-            <a href="#html-work" className="hover:text-white transition-colors">
-              Work &amp; previews
+          <nav className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm" aria-label="Primary navigation">
+            <a
+              href="#html-work"
+              className="hidden sm:inline-block py-1 transition-colors border-b-2"
+              style={{
+                color: activeSection === 'html-work' ? 'var(--hp-ink)' : 'var(--hp-muted)',
+                borderColor: activeSection === 'html-work' ? 'var(--hp-accent)' : 'transparent',
+              }}
+            >
+              Work
             </a>
-            <a href="#html-services" className="hover:text-white transition-colors">
+            <a
+              href="#html-services"
+              className="hidden sm:inline-block py-1 transition-colors border-b-2"
+              style={{
+                color: activeSection === 'html-services' ? 'var(--hp-ink)' : 'var(--hp-muted)',
+                borderColor: activeSection === 'html-services' ? 'var(--hp-accent)' : 'transparent',
+              }}
+            >
               Systems
             </a>
-            <a href="#html-contact" className="hover:text-white transition-colors">
+            <a
+              href="#html-contact"
+              className="hidden sm:inline-block py-1 transition-colors border-b-2"
+              style={{
+                color: activeSection === 'html-contact' ? 'var(--hp-ink)' : 'var(--hp-muted)',
+                borderColor: activeSection === 'html-contact' ? 'var(--hp-accent)' : 'transparent',
+              }}
+            >
               Contact
             </a>
+
+            <button
+              type="button"
+              onClick={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+              title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+              className="p-2 rounded-full border cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--hp-elevated)',
+                borderColor: 'var(--hp-border)',
+                color: 'var(--hp-ink)',
+              }}
+            >
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#e7a95b]" />}
+            </button>
+
             <button
               type="button"
               onClick={onEnter3D}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e7a95b] text-[#070b10] font-semibold text-xs cursor-pointer hover:brightness-105 shadow-lg shadow-[#e7a95b]/20"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-semibold text-xs cursor-pointer hover:brightness-105 transition"
+              style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
             >
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{reducedMotion ? '3D World (Reduced)' : 'Play 3D World'}</span>
+              <span>{reducedMotion ? '3D Planet' : 'Drive 3D Planet'}</span>
             </button>
           </nav>
         </div>
       </header>
 
-      <main id="top" className="relative z-10 max-w-6xl mx-auto px-5 pb-24 space-y-24">
-        {/* Asymmetric Hero Pairing Strong Typography With Live 3D Archipelago Preview */}
-        <section className="min-h-[82vh] py-10 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <main id="top" className="relative z-10 max-w-6xl mx-auto px-5 pb-24 space-y-24 sm:space-y-28">
+        {/* Impactful Asymmetric Hero Pairing Monumental Typography with Live 3D Mini-Planet */}
+        <section className="pt-10 sm:pt-16 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs world-glass border-[#e7a95b]/35 text-[#fde68a]">
-              <Sparkles className="w-3.5 h-3.5 text-[#e7a95b]" aria-hidden="true" />
-              <span>Ecuador-based builder for US small businesses, $50/hour flat rate</span>
-            </div>
+            <p className="text-xs sm:text-sm font-medium tracking-tight" style={{ color: 'var(--hp-muted)' }}>
+              Cuenca, Ecuador · Partnering directly with US small businesses · $50/hr flat
+            </p>
 
             <h1
               id="hero-heading"
               tabIndex={-1}
-              className="text-4xl sm:text-5xl lg:text-[3.55rem] font-bold tracking-[-0.03em] leading-[1.03] text-[#f6f4ef]"
+              className="text-[clamp(2.45rem,5.4vw,4.6rem)] font-bold tracking-[-0.038em] leading-[0.98]"
             >
-              High-speed websites, CRM pipelines, and grounded AI systems.
+              Websites, CRM pipelines, and grounded AI that turn clicks into booked work.
             </h1>
 
-            <p className="text-[#9eb0c2] max-w-[58ch] text-base sm:text-lg leading-relaxed">
-              Every engagement combines fast React frontends, automated GoHighLevel or HubSpot follow-up, and
-              knowledge-base AI receptionists built without retainers or invented promises.
+            <p className="max-w-[56ch] text-base sm:text-lg leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+              I design and engineer fast React sites wired straight into GoHighLevel, HubSpot, paid media tracking, and
+              knowledge-base AI receptionists without agency markups or long retainers.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={onEnter3D}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#e7a95b] text-[#070b10] font-semibold text-sm cursor-pointer hover:brightness-105 shadow-xl shadow-[#e7a95b]/25 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm cursor-pointer hover:brightness-105 transition whitespace-nowrap"
+                style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
               >
                 <Gamepad2 className="w-4 h-4" aria-hidden="true" />
                 <span>Drive the 3D Planet</span>
               </button>
+
               <a
-                href={getWhatsAppUrl('Hi Nicolás, I saw your portfolio and would like to chat about a project.')}
+                href={getWhatsAppUrl('Hi Nicolás, I explored your portfolio and want to discuss a project.')}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition-colors whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>WhatsApp Instant Chat</span>
+                <span>WhatsApp Chat</span>
               </a>
+
               <a
                 href="#html-work"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full world-glass hover:border-[#e7a95b]/55 text-sm font-medium text-white transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-sm font-medium transition-colors whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--hp-elevated)',
+                  borderColor: 'var(--hp-border-strong)',
+                  color: 'var(--hp-ink)',
+                }}
               >
-                <span>Browse preview gallery</span>
+                <span>Selected work</span>
               </a>
+            </div>
+
+            {/* Grounded Architectural Metric Strip */}
+            <div
+              className="pt-6 border-t grid grid-cols-3 gap-4 max-w-xl"
+              style={{ borderColor: 'var(--hp-border)' }}
+            >
+              <div>
+                <div className="text-xl sm:text-2xl font-bold tracking-tight">{clientCount}</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
+                  Shipped client sites
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold tracking-tight">{demoCount}</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
+                  System sandboxes
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold tracking-tight">$50/hr</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
+                  Direct, zero retainer
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Interactive 3D Archipelago Feature Card */}
+          {/* Interactive 3D Planet Stage Frame */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl world-glass overflow-hidden border border-white/15 shadow-2xl">
-              <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 bg-black/40">
-                <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <Globe className="w-3.5 h-3.5 text-[#e7a95b]" aria-hidden="true" />
-                  <span>Playable Three.js Edition</span>
-                </div>
-                <span className="text-[11px] text-[#e7a95b] font-medium">4 Islands &amp; Bridges</span>
+            <div
+              className="relative rounded-3xl border overflow-hidden"
+              style={{
+                backgroundColor: 'var(--hp-elevated)',
+                borderColor: 'var(--hp-border)',
+                boxShadow: 'var(--hp-shadow)',
+              }}
+            >
+              <div
+                className="px-4 py-3 border-b flex items-center justify-between gap-2 text-xs"
+                style={{ borderColor: 'var(--hp-border)', color: 'var(--hp-muted)' }}
+              >
+                <span className="font-medium" style={{ color: 'var(--hp-ink)' }}>
+                  Playable Three.js Planet
+                </span>
+                <span>5 Continents &amp; Bridges</span>
               </div>
 
-              <div className="relative group">
-                <img
-                  src="/previews/norton-world-3d.jpg"
-                  alt="Preview of the playable 3D archipelago with the Safari Rover parked on the central mainland"
-                  width={800}
-                  height={500}
-                  fetchPriority="high"
-                  loading="eager"
-                  className="w-full aspect-[16/10] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#070b10]/90 via-transparent to-transparent" />
+              <div
+                className="relative h-[320px] sm:h-[360px]"
+                style={{
+                  background:
+                    theme === 'light'
+                      ? 'radial-gradient(circle at 50% 45%, #e2edf8 0%, #eef2f6 65%, #f6f7f9 100%)'
+                      : 'radial-gradient(circle at 50% 45%, #11243a 0%, #0b1420 68%, #090e15 100%)',
+                }}
+              >
+                <Suspense
+                  fallback={
+                    <img
+                      src="/previews/norton-world-3d.jpg"
+                      alt="3D Planet Portfolio Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  }
+                >
+                  <LazyHtmlLandingCanvas reducedMotion={reducedMotion} theme={theme} />
+                </Suspense>
+
                 <button
                   type="button"
                   onClick={onEnter3D}
-                  className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e7a95b] text-[#070b10] text-xs font-semibold cursor-pointer hover:brightness-105 shadow-lg"
+                  className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer hover:brightness-105 shadow-lg transition"
+                  style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
                 >
                   <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Enter 3D Rover</span>
+                  <span>Launch 3D Driving Mode</span>
                 </button>
               </div>
 
-              <div className="p-4 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-black/35 border border-white/10 px-3 py-2">
-                  <div className="text-white font-medium">Central Mainland</div>
-                  <div className="text-[#9eb0c2]">CRM &amp; Speed-to-Lead</div>
+              <div
+                className="px-4 py-3 border-t grid grid-cols-2 gap-3 text-xs"
+                style={{ borderColor: 'var(--hp-border)' }}
+              >
+                <div>
+                  <div className="font-medium">4 Drivable Vehicles</div>
+                  <div style={{ color: 'var(--hp-muted)' }}>Rover, GT, Cyber, Van</div>
                 </div>
-                <div className="rounded-xl bg-black/35 border border-white/10 px-3 py-2">
-                  <div className="text-white font-medium">3 Outer Islands</div>
-                  <div className="text-[#9eb0c2]">Atelier, Ads, AI Lab</div>
+                <div>
+                  <div className="font-medium">Live Website Billboards</div>
+                  <div style={{ color: 'var(--hp-muted)' }}>Interact inside the globe</div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Visual Work Gallery with Live Site Previews */}
+        {/* Editorial Work Showcase with Scroll Parallax Media */}
         <section id="html-work" className="space-y-8 scroll-mt-24">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
-            <div className="space-y-2 max-w-2xl">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#f6f4ef]">
-                Selected work and interactive demos
-              </h2>
-              <p className="text-sm sm:text-base text-[#9eb0c2] leading-relaxed">
-                Production client sites alongside functional sandbox builds. Select any card to visit live or inspect a
-                larger preview.
-              </p>
+          <div className="space-y-5">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Selected work and system sandboxes</h2>
+                <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                  Production client websites paired alongside working CRM, Ads reporting, and AI receptionist demos.
+                </p>
+              </div>
+
+              {/* Clean Segmented Filter */}
+              <div
+                className="inline-flex flex-wrap gap-1 p-1 rounded-full border self-start"
+                style={{ backgroundColor: 'var(--hp-elevated)', borderColor: 'var(--hp-border)' }}
+              >
+                {(
+                  [
+                    { id: 'all', label: `All (${ALLOWED_PROJECTS.length})` },
+                    { id: 'client', label: `Client builds (${clientCount})` },
+                    { id: 'demo', label: `System demos (${demoCount})` },
+                  ] as const
+                ).map((tab) => {
+                  const active = filter === tab.id
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilter(tab.id)}
+                      className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors"
+                      style={
+                        active
+                          ? { backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }
+                          : { color: 'var(--hp-muted)' }
+                      }
+                    >
+                      {tab.label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
-            {/* Filter Buttons */}
-            <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/10 self-start">
-              {(
-                [
-                  { id: 'all', label: `All builds (${ALLOWED_PROJECTS.length})` },
-                  { id: 'client', label: `Client work (${clientCount})` },
-                  { id: 'demo', label: `System demos (${demoCount})` },
-                ] as const
-              ).map((tab) => {
-                const active = filter === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilter(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
-                      active ? 'bg-[#e7a95b] text-[#070b10]' : 'text-[#9eb0c2] hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </div>
+            <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredProjects.map((proj, index) => {
               const isLeadCard = index === 0 && filteredProjects.length % 2 === 1
               return (
-                <article
-                  key={proj.id}
-                  className={`work-card ${isLeadCard ? 'lg:col-span-2' : ''}`}
-                >
-                  {/* Visual Preview Frame */}
-                  <div className="work-media bg-[#0a1017] border-b border-white/10 overflow-hidden relative group">
-                    <div className="px-3.5 py-2 bg-[#070b10]/90 border-b border-white/10 flex items-center justify-between gap-2 text-[11px] text-[#9eb0c2]">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="w-2 h-2 rounded-full bg-white/20 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{proj.domainLabel}</span>
-                      </div>
+                <article key={proj.id} className={`work-card ${isLeadCard ? 'lg:col-span-2' : ''}`}>
+                  {/* Preview Media Frame with Subtle Scroll Parallax */}
+                  <div
+                    className="work-media overflow-hidden relative group border-b"
+                    style={{ backgroundColor: 'var(--hp-recess)', borderColor: 'var(--hp-border)' }}
+                  >
+                    <div
+                      className="px-3.5 py-2 border-b flex items-center justify-between gap-2 text-[11px]"
+                      style={{
+                        backgroundColor: 'var(--hp-elevated)',
+                        borderColor: 'var(--hp-border)',
+                        color: 'var(--hp-muted)',
+                      }}
+                    >
+                      <span className="truncate font-medium">{proj.domainLabel}</span>
                       <span
                         className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${
                           proj.isDemo
-                            ? 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
-                            : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                         }`}
                       >
-                        {proj.isDemo ? 'Fictional Demo' : 'Real Project'}
+                        {proj.isDemo ? 'Fictional Demo' : 'Client Build'}
                       </span>
                     </div>
 
@@ -355,33 +507,40 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         height={500}
                         loading={index < 2 ? 'eager' : 'lazy'}
                         decoding="async"
-                        className="w-full aspect-[16/10] object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="work-media-parallax w-full aspect-[16/10] object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
                       />
                     </div>
                   </div>
 
-                  {/* Card Header & Content */}
+                  {/* Card Header & Body */}
                   <div className="work-card-body p-5 sm:p-6 flex flex-col justify-between gap-3">
                     <header className="space-y-1.5">
-                      <p className="text-xs font-medium text-[#e7a95b]">{proj.category}</p>
-                      <h3 className="text-xl font-semibold tracking-tight text-[#f6f4ef]">
+                      <p className="text-xs font-medium" style={{ color: 'var(--hp-accent)' }}>
+                        {proj.category}
+                      </p>
+                      <h3 className="text-xl font-semibold tracking-tight">
                         <a
                           href={proj.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="work-card-link hover:text-[#e7a95b] transition-colors"
+                          className="work-card-link hover:opacity-80 transition-opacity"
                         >
                           {proj.name}
                         </a>
                       </h3>
                     </header>
 
-                    <p className="text-sm text-[#9eb0c2] leading-relaxed">{proj.description}</p>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                      {proj.description}
+                    </p>
                   </div>
 
-                  {/* Card Footer Actions */}
-                  <footer className="px-5 sm:px-6 pb-5 pt-2 flex items-center justify-between gap-3 border-t border-white/5 text-xs">
-                    <span className="inline-flex items-center gap-1 font-medium text-[#e7a95b]">
+                  {/* Card Footer */}
+                  <footer
+                    className="px-5 sm:px-6 pb-5 pt-3 flex items-center justify-between gap-3 border-t text-xs"
+                    style={{ borderColor: 'var(--hp-border)' }}
+                  >
+                    <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--hp-accent)' }}>
                       <span>{proj.isDemo ? 'Open live demo' : 'Visit live site'}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
@@ -389,7 +548,8 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                     <button
                       type="button"
                       onClick={() => setActivePreview(proj)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 font-medium cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium cursor-pointer transition-colors"
+                      style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
                     >
                       <Expand className="w-3 h-3" aria-hidden="true" />
                       <span>
@@ -403,248 +563,312 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </div>
         </section>
 
-        {/* System Architecture & Connected 3D Island Districts */}
-        <section id="html-services" className="space-y-8 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10 pb-6">
+        {/* Architectural Typographic Index of Capabilities (Replaces Boxed Card Grid) */}
+        <section id="html-services" className="space-y-6 scroll-mt-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-2">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#f6f4ef]">
-                How each capability connects
-              </h2>
-              <p className="text-sm sm:text-base text-[#9eb0c2] max-w-xl">
-                These five operational layers form the districts inside the playable 3D archipelago.
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How every system connects</h2>
+              <p className="text-sm sm:text-base max-w-xl" style={{ color: 'var(--hp-muted)' }}>
+                Five focused capabilities modeled directly as explorable districts on the 3D planet.
               </p>
             </div>
             <button
               type="button"
               onClick={onEnter3D}
-              className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full world-glass hover:border-[#e7a95b]/55 text-xs font-medium text-[#e7a95b] cursor-pointer"
+              className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-medium cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--hp-elevated)',
+                borderColor: 'var(--hp-border-strong)',
+                color: 'var(--hp-accent)',
+              }}
             >
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Explore districts in 3D</span>
+              <span>Drive across districts</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-            {serviceZones.map((zone, idx) => (
+          <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
+
+          <div className="divide-y" style={{ borderColor: 'var(--hp-border)' }}>
+            {serviceZones.map((zone) => (
               <article
                 key={zone.id}
-                className={`rounded-2xl world-glass p-5 flex flex-col justify-between gap-4 border-l-2 ${
-                  idx < 2 ? 'md:col-span-3' : 'md:col-span-2'
-                }`}
-                style={{ borderLeftColor: zone.color }}
+                className="py-5 sm:py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
+                style={{ borderColor: 'var(--hp-border)' }}
               >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-medium" style={{ color: zone.color }}>
-                    <span className="w-2 h-2 rounded-full" style={{ background: zone.color }} aria-hidden="true" />
-                    <span>{zone.subtitle}</span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-[#f6f4ef]">{zone.name}</h3>
-                  <p className="text-sm text-[#9eb0c2] leading-relaxed">{zone.description}</p>
+                <div className="md:col-span-4 flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: zone.color }} aria-hidden="true" />
+                  <h3 className="text-lg font-semibold tracking-tight">{zone.name}</h3>
                 </div>
+                <div className="md:col-span-3 text-xs font-medium" style={{ color: 'var(--hp-ink)' }}>
+                  {zone.subtitle}
+                </div>
+                <p className="md:col-span-5 text-sm leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                  {zone.description}
+                </p>
               </article>
             ))}
           </div>
         </section>
 
-        {/* Direct Inquiry Section */}
-        <section id="html-contact" className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start scroll-mt-24">
-          <div className="lg:col-span-2 space-y-4">
-            <h2 id={contactHeadingId} className="text-3xl sm:text-4xl font-bold tracking-tight text-[#f6f4ef]">
-              Start a project
-            </h2>
-            <p className="text-sm sm:text-base text-[#9eb0c2] leading-relaxed">
-              $50/hour flat rate for design, full-stack engineering, CRM wiring, and AI implementation. Submissions go
-              through the same GoHighLevel-backed endpoint as the 3D Contact Dock.{' '}
-              {mockMode ? '(Demo Mock Mode active.)' : ''}
-            </p>
-            <div className="rounded-2xl world-glass p-4 text-xs text-[#9eb0c2] space-y-2.5">
-              <div className="font-medium text-white">Direct collaboration terms</div>
-              <p>Clear hourly scope, real staging previews before handoff, and zero invented guarantees.</p>
-              <a
-                href={getWhatsAppUrl('Hi Nicolás, I want to start a project with you.')}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-xs transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Chat on WhatsApp</span>
-              </a>
-            </div>
-          </div>
+        {/* Direct Inquiry & Instant WhatsApp Section */}
+        <section id="html-contact" className="space-y-8 scroll-mt-24">
+          <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
 
-          <div className="lg:col-span-3">
-            {submittedId ? (
-              <div className="rounded-2xl world-glass border-[#e7a95b]/50 p-6 space-y-3" role="status">
-                <h3 className="text-lg font-semibold text-[#e7a95b]">Inquiry received</h3>
-                <p className="text-sm text-slate-200 font-mono">Reference ID: {submittedId}</p>
-                <button
-                  type="button"
-                  onClick={() => setSubmittedId(null)}
-                  className="px-4 py-2 rounded-full bg-white text-[#070b10] text-xs font-semibold cursor-pointer"
-                >
-                  Send another inquiry
-                </button>
-              </div>
-            ) : (
-              <form
-                method="POST"
-                onSubmit={handleSubmit}
-                aria-labelledby={contactHeadingId}
-                className="rounded-2xl world-glass p-6 space-y-5"
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+            <div className="lg:col-span-2 space-y-5">
+              <h2 id={contactHeadingId} className="text-3xl sm:text-4xl font-bold tracking-tight">
+                Start a project
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                $50/hour flat rate for visual design, full-stack engineering, CRM automation, and AI implementation.{' '}
+                {mockMode ? '(Demo Mock Mode active.)' : ''}
+              </p>
+
+              <div
+                className="rounded-2xl border p-5 space-y-3"
+                style={{
+                  backgroundColor: 'var(--hp-elevated)',
+                  borderColor: 'var(--hp-border)',
+                  boxShadow: 'var(--hp-shadow)',
+                }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[#9eb0c2]">All fields are required.</span>
+                <div className="text-sm font-semibold">Need a quick scope check?</div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                  Clear hourly estimates, live staging URLs before final handoff, and direct access on WhatsApp.
+                </p>
+                <a
+                  href={getWhatsAppUrl('Hi Nicolás, I want to start a project with you.')}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Message on WhatsApp (+593 97 869 2413)</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-3">
+              {submittedId ? (
+                <div
+                  className="rounded-2xl border p-6 space-y-3"
+                  style={{
+                    backgroundColor: 'var(--hp-elevated)',
+                    borderColor: 'var(--hp-accent)',
+                  }}
+                  role="status"
+                >
+                  <h3 className="text-lg font-semibold" style={{ color: 'var(--hp-accent)' }}>
+                    Inquiry received
+                  </h3>
+                  <p className="text-sm font-mono">Reference ID: {submittedId}</p>
                   <button
                     type="button"
-                    onClick={fillExample}
-                    className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs text-slate-200 cursor-pointer"
+                    onClick={() => setSubmittedId(null)}
+                    className="px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+                    style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
                   >
-                    Fill example data
+                    Send another inquiry
                   </button>
                 </div>
-
-                <div className="hidden" aria-hidden="true">
-                  <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    value={honeypot}
-                    onChange={(e) => setHoneypot(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div>
-                    <label htmlFor="html-name" className="block text-xs font-medium text-slate-200 mb-1">
-                      Full name <span aria-hidden="true">*</span>
-                    </label>
-                    <span className="block text-[11px] text-[#9eb0c2] mb-1.5">First and last name</span>
-                    <input
-                      id="html-name"
-                      name="name"
-                      autoComplete="name"
-                      enterKeyHint="next"
-                      aria-invalid={invalidFields.name ? 'true' : 'false'}
-                      required
-                      value={name}
-                      onChange={(e) => handleFieldChange('name', e.currentTarget, setName)}
-                      onBlur={(e) => handleFieldBlur('name', 'Full name', e.currentTarget)}
-                      className="form-field-input w-full rounded-xl px-3.5 py-2.5 bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
-                    />
-                    <div className="error-msg">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Enter your name.</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="html-email" className="block text-xs font-medium text-slate-200 mb-1">
-                      Email address <span aria-hidden="true">*</span>
-                    </label>
-                    <span id={emailHintId} className="block text-[11px] text-[#9eb0c2] mb-1.5">
-                      Format: you@company.com
-                    </span>
-                    <input
-                      id="html-email"
-                      name="email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                      aria-describedby={emailHintId}
-                      aria-invalid={invalidFields.email ? 'true' : 'false'}
-                      required
-                      value={email}
-                      onChange={(e) => handleFieldChange('email', e.currentTarget, setEmail)}
-                      onBlur={(e) => handleFieldBlur('email', 'Email address', e.currentTarget)}
-                      className="form-field-input w-full rounded-xl px-3.5 py-2.5 bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
-                    />
-                    <div className="error-msg">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Enter an email like you@company.com.</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <div>
-                    <label htmlFor="html-company" className="block text-xs font-medium text-slate-200 mb-1">
-                      Company or organization <span aria-hidden="true">*</span>
-                    </label>
-                    <span className="block text-[11px] text-[#9eb0c2] mb-1.5">Business or practice name</span>
-                    <input
-                      id="html-company"
-                      name="company"
-                      autoComplete="organization"
-                      enterKeyHint="next"
-                      aria-invalid={invalidFields.company ? 'true' : 'false'}
-                      required
-                      value={company}
-                      onChange={(e) => handleFieldChange('company', e.currentTarget, setCompany)}
-                      onBlur={(e) => handleFieldBlur('company', 'Company', e.currentTarget)}
-                      className="form-field-input w-full rounded-xl px-3.5 py-2.5 bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
-                    />
-                    <div className="error-msg">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Enter your company name.</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="html-need" className="block text-xs font-medium text-slate-200 mb-1">
-                      Primary project focus <span aria-hidden="true">*</span>
-                    </label>
-                    <span className="block text-[11px] text-[#9eb0c2] mb-1.5">Website, CRM, Ads, or AI scope</span>
-                    <input
-                      id="html-need"
-                      name="need"
-                      enterKeyHint="done"
-                      aria-invalid={invalidFields.need ? 'true' : 'false'}
-                      required
-                      value={need}
-                      onChange={(e) => handleFieldChange('need', e.currentTarget, setNeed)}
-                      onBlur={(e) => handleFieldBlur('need', 'Primary project focus', e.currentTarget)}
-                      className="form-field-input w-full rounded-xl px-3.5 py-2.5 bg-black/50 border border-white/15 text-white focus-visible:outline-2 focus-visible:outline-[#e7a95b] focus-visible:outline-offset-2"
-                    />
-                    <div className="error-msg">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Describe what you want to build.</span>
-                    </div>
-                  </div>
-                </div>
-
-                {errorMsg && (
-                  <p role="alert" className="text-xs text-amber-300 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{errorMsg}</span>
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  aria-disabled={submitting}
-                  className="px-6 py-3 rounded-full bg-[#e7a95b] text-[#070b10] font-semibold text-sm cursor-pointer hover:brightness-105 disabled:opacity-60"
+              ) : (
+                <form
+                  method="POST"
+                  onSubmit={handleSubmit}
+                  aria-labelledby={contactHeadingId}
+                  className="rounded-2xl border p-6 space-y-5"
+                  style={{
+                    backgroundColor: 'var(--hp-elevated)',
+                    borderColor: 'var(--hp-border)',
+                    boxShadow: 'var(--hp-shadow)',
+                  }}
                 >
-                  {submitting ? 'Sending inquiry...' : 'Send inquiry'}
-                </button>
-              </form>
-            )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs" style={{ color: 'var(--hp-muted)' }}>
+                      All fields are required.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={fillExample}
+                      className="px-3.5 py-1.5 rounded-full text-xs cursor-pointer transition-colors"
+                      style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
+                    >
+                      Fill example data
+                    </button>
+                  </div>
+
+                  <div className="hidden" aria-hidden="true">
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div>
+                      <label htmlFor="html-name" className="block text-xs font-medium mb-1">
+                        Full name <span aria-hidden="true">*</span>
+                      </label>
+                      <span className="block text-[11px] mb-1.5" style={{ color: 'var(--hp-muted)' }}>
+                        First and last name
+                      </span>
+                      <input
+                        id="html-name"
+                        name="name"
+                        autoComplete="name"
+                        enterKeyHint="next"
+                        aria-invalid={invalidFields.name ? 'true' : 'false'}
+                        required
+                        value={name}
+                        onChange={(e) => handleFieldChange('name', e.currentTarget, setName)}
+                        onBlur={(e) => handleFieldBlur('name', 'Full name', e.currentTarget)}
+                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        style={{
+                          backgroundColor: 'var(--hp-input-bg)',
+                          borderColor: 'var(--hp-border-strong)',
+                          color: 'var(--hp-ink)',
+                        }}
+                      />
+                      <div className="error-msg">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Enter your name.</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="html-email" className="block text-xs font-medium mb-1">
+                        Email address <span aria-hidden="true">*</span>
+                      </label>
+                      <span id={emailHintId} className="block text-[11px] mb-1.5" style={{ color: 'var(--hp-muted)' }}>
+                        Format: you@company.com
+                      </span>
+                      <input
+                        id="html-email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        enterKeyHint="next"
+                        aria-describedby={emailHintId}
+                        aria-invalid={invalidFields.email ? 'true' : 'false'}
+                        required
+                        value={email}
+                        onChange={(e) => handleFieldChange('email', e.currentTarget, setEmail)}
+                        onBlur={(e) => handleFieldBlur('email', 'Email address', e.currentTarget)}
+                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        style={{
+                          backgroundColor: 'var(--hp-input-bg)',
+                          borderColor: 'var(--hp-border-strong)',
+                          color: 'var(--hp-ink)',
+                        }}
+                      />
+                      <div className="error-msg">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Enter an email like you@company.com.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                    <div>
+                      <label htmlFor="html-company" className="block text-xs font-medium mb-1">
+                        Company or organization <span aria-hidden="true">*</span>
+                      </label>
+                      <span className="block text-[11px] mb-1.5" style={{ color: 'var(--hp-muted)' }}>
+                        Business or practice name
+                      </span>
+                      <input
+                        id="html-company"
+                        name="company"
+                        autoComplete="organization"
+                        enterKeyHint="next"
+                        aria-invalid={invalidFields.company ? 'true' : 'false'}
+                        required
+                        value={company}
+                        onChange={(e) => handleFieldChange('company', e.currentTarget, setCompany)}
+                        onBlur={(e) => handleFieldBlur('company', 'Company', e.currentTarget)}
+                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        style={{
+                          backgroundColor: 'var(--hp-input-bg)',
+                          borderColor: 'var(--hp-border-strong)',
+                          color: 'var(--hp-ink)',
+                        }}
+                      />
+                      <div className="error-msg">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Enter your company name.</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="html-need" className="block text-xs font-medium mb-1">
+                        Primary project focus <span aria-hidden="true">*</span>
+                      </label>
+                      <span className="block text-[11px] mb-1.5" style={{ color: 'var(--hp-muted)' }}>
+                        Website, CRM, Ads, or AI scope
+                      </span>
+                      <input
+                        id="html-need"
+                        name="need"
+                        enterKeyHint="done"
+                        aria-invalid={invalidFields.need ? 'true' : 'false'}
+                        required
+                        value={need}
+                        onChange={(e) => handleFieldChange('need', e.currentTarget, setNeed)}
+                        onBlur={(e) => handleFieldBlur('need', 'Primary project focus', e.currentTarget)}
+                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        style={{
+                          backgroundColor: 'var(--hp-input-bg)',
+                          borderColor: 'var(--hp-border-strong)',
+                          color: 'var(--hp-ink)',
+                        }}
+                      />
+                      <div className="error-msg">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Describe what you want to build.</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {errorMsg && (
+                    <p role="alert" className="text-xs flex items-center gap-1.5" style={{ color: 'var(--hp-error)' }}>
+                      <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{errorMsg}</span>
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    aria-disabled={submitting}
+                    className="px-6 py-3 rounded-full font-semibold text-sm cursor-pointer hover:brightness-105 disabled:opacity-60 transition"
+                    style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                  >
+                    {submitting ? 'Sending inquiry...' : 'Send project inquiry'}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-white/10 py-8 px-5 text-xs text-[#9eb0c2]">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <span>Nicolás Norton, Full-stack growth systems &amp; WebGL portfolio</span>
+      <footer className="relative z-10 border-t py-8 px-5 text-xs" style={{ borderColor: 'var(--hp-border)', color: 'var(--hp-muted)' }}>
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <NortonLogo size="sm" />
           <button
             type="button"
             onClick={onEnter3D}
-            className="text-[#e7a95b] hover:underline cursor-pointer"
+            className="font-medium hover:underline cursor-pointer"
+            style={{ color: 'var(--hp-accent)' }}
           >
-            Launch playable 3D world
+            Launch playable 3D planet
           </button>
         </div>
       </footer>
@@ -655,34 +879,45 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
         onClose={() => setActivePreview(null)}
         aria-labelledby="preview-dialog-title"
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="preview-dialog m-auto w-[92vw] max-w-3xl rounded-3xl world-glass text-[#f6f4ef] p-0 overflow-hidden shadow-2xl border border-white/20"
+        className="preview-dialog m-auto w-[92vw] max-w-3xl rounded-3xl border p-0 overflow-hidden shadow-2xl"
+        style={{
+          backgroundColor: 'var(--hp-elevated)',
+          borderColor: 'var(--hp-border-strong)',
+          color: 'var(--hp-ink)',
+        }}
       >
         {activePreview && (
           <div>
-            <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 bg-black/50">
+            <div
+              className="px-5 py-3.5 border-b flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--hp-border)', backgroundColor: 'var(--hp-recess)' }}
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                     activePreview.isDemo
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                      ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30'
+                      : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                   }`}
                 >
-                  {activePreview.isDemo ? 'Fictional Demo' : 'Real Project'}
+                  {activePreview.isDemo ? 'Fictional Demo' : 'Client Build'}
                 </span>
-                <span className="text-xs text-[#9eb0c2] truncate">{activePreview.domainLabel}</span>
+                <span className="text-xs truncate" style={{ color: 'var(--hp-muted)' }}>
+                  {activePreview.domainLabel}
+                </span>
               </div>
               <button
                 type="button"
                 aria-label="Close preview"
                 onClick={() => setActivePreview(null)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-full cursor-pointer transition-colors"
+                style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-black/60">
+            <div style={{ backgroundColor: 'var(--hp-recess)' }}>
               <img
                 src={activePreview.previewImage}
                 alt={`Large preview of ${activePreview.name}`}
@@ -694,17 +929,22 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-xs text-[#e7a95b]">{activePreview.category}</p>
-                <h1 id="preview-dialog-title" className="text-xl font-bold text-[#f6f4ef]">
+                <p className="text-xs font-medium" style={{ color: 'var(--hp-accent)' }}>
+                  {activePreview.category}
+                </p>
+                <h1 id="preview-dialog-title" className="text-xl font-bold">
                   {activePreview.name}
                 </h1>
-                <p className="text-sm text-[#9eb0c2] max-w-xl">{activePreview.description}</p>
+                <p className="text-sm max-w-xl" style={{ color: 'var(--hp-muted)' }}>
+                  {activePreview.description}
+                </p>
               </div>
               <a
                 href={activePreview.href}
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#e7a95b] text-[#070b10] text-xs font-semibold hover:brightness-105"
+                className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
+                style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
               >
                 <span>{activePreview.isDemo ? 'Open live demo' : 'Visit live site'}</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
