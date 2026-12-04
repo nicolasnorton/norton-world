@@ -71,11 +71,11 @@ function ZoneActivationPad({
 
   return (
     <group>
-      <mesh position={[0, -0.36, 0]} receiveShadow>
-        <cylinderGeometry args={[radius * 0.72, radius * 0.77, 0.88, 36]} />
+      <mesh position={[0, -0.45, 0]} receiveShadow>
+        <cylinderGeometry args={[radius * 0.72, radius * 0.77, 0.86, 36]} />
         <meshStandardMaterial color={color} opacity={active ? 0.3 : 0.16} transparent roughness={0.5} />
       </mesh>
-      <mesh ref={ringRef} position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={ringRef} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius * 0.68, radius * 0.73, 40]} />
         <meshStandardMaterial
           color={color}

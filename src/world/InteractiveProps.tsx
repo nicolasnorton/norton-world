@@ -47,7 +47,7 @@ function RadialLetterBlock({
   const stateRef = useRef({
     dir: dir.clone().normalize(),
     vel: new THREE.Vector3(),
-    alt: 0.62,
+    alt: 0.65,
     vRad: 0,
   })
 
@@ -68,14 +68,14 @@ function RadialLetterBlock({
       }
     }
 
-    if (st.vel.lengthSq() > 0.001 || st.alt > 0.62 || st.vRad > 0) {
+    if (st.vel.lengthSq() > 0.001 || st.alt > 0.65 || st.vRad > 0) {
       st.dir.addScaledVector(st.vel, dt / PLANET_RADIUS).normalize()
       st.vel.addScaledVector(st.dir, -st.vel.dot(st.dir))
       st.vel.multiplyScalar(Math.exp(-3.4 * dt))
       st.vRad -= 20 * dt
       st.alt += st.vRad * dt
-      if (st.alt <= 0.62) {
-        st.alt = 0.62
+      if (st.alt <= 0.65) {
+        st.alt = 0.65
         if (st.vRad < -1.5) st.vRad = -st.vRad * 0.35
         else st.vRad = 0
       }
@@ -88,7 +88,7 @@ function RadialLetterBlock({
   })
 
   return (
-    <group ref={groupRef} position={surfacePosition(dir, 0.62)} quaternion={surfaceQuaternion(dir, 0)}>
+    <group ref={groupRef} position={surfacePosition(dir, 0.65)} quaternion={surfaceQuaternion(dir, 0)}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.18, 1.18, 1.18]} />
         <meshStandardMaterial map={tex} roughness={0.45} />

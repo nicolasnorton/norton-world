@@ -431,22 +431,25 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
         <meshStandardMaterial vertexColors roughness={0.86} metalness={0.04} />
       </mesh>
 
-      {/* North Pole Courtyard Compass Plaza */}
-      <group position={[0, PLANET_RADIUS + 0.02, 0]}>
-        <mesh position={[0, -0.58, 0]} receiveShadow>
-          <cylinderGeometry args={[5.6, 6.2, 1.25, 40]} />
+      {/* North Pole Courtyard Curved Spherical-Cap Plaza */}
+      <group>
+        <mesh receiveShadow>
+          <sphereGeometry args={[PLANET_RADIUS + 0.045, 48, 12, 0, Math.PI * 2, 0, 0.15]} />
           <meshStandardMaterial map={stoneTex} color={isTwilight ? '#9b8e7a' : '#fff8eb'} roughness={0.85} />
         </mesh>
-        <mesh position={[0, 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[4.4, 4.4]} />
-          <meshBasicMaterial map={compassTex} transparent opacity={0.84} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[5.2, 5.5, 44]} />
+        <mesh
+          position={[0, (PLANET_RADIUS + 0.055) * Math.cos(0.15), 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <torusGeometry args={[(PLANET_RADIUS + 0.055) * Math.sin(0.15), 0.11, 10, 48]} />
           <meshStandardMaterial color="#e7a95b" emissive="#e7a95b" emissiveIntensity={isTwilight ? 0.95 : 0.35} />
         </mesh>
-        <mesh position={[0, 0.065, 2.35]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[4.8, 1.2]} />
+        <mesh position={[0, PLANET_RADIUS + 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[3.6, 3.6]} />
+          <meshBasicMaterial map={compassTex} transparent opacity={0.84} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, PLANET_RADIUS + 0.06, 2.0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[3.8, 0.95]} />
           <meshBasicMaterial map={plazaHintTex} transparent depthWrite={false} />
         </mesh>
       </group>

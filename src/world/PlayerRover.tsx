@@ -427,7 +427,7 @@ export function PlayerRover({
     // Determine surface under rover (continent, suspension bridge, or shallow coastal lagoon)
     const onLand = continentSignedAngle(up) <= 0.015
     const onBridge = minAngularDistanceToBridge(up) < 0.055
-    const groundAlt = onLand || onBridge ? 0 : -0.24
+    const groundAlt = onBridge ? 0.24 : onLand ? 0.065 : -0.22
     const inWater = !onLand && !onBridge && altitudeRef.current < 0.05
 
     const throttle = (k.forward ? 1 : 0) - (k.backward ? 1 : 0) + touchY
