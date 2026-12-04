@@ -313,7 +313,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredProjects.map((proj, index) => {
-              const isLeadCard = index === 0 && filteredProjects.length > 2
+              const isLeadCard = index === 0 && filteredProjects.length % 2 === 1
               return (
                 <article
                   key={proj.id}
