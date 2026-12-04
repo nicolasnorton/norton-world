@@ -54,7 +54,7 @@ export function WorldScene({
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
       }}
-      camera={{ position: [0, 9, 17], fov: 46, near: 0.3, far: 480 }}
+      camera={{ position: [0, 9, 17], fov: 46, near: 0.3, far: 900 }}
       className="w-full h-full"
     >
       <WorldEnvironment timeOfDay={timeOfDay} lowPower={lowPower} />

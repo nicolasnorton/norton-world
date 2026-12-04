@@ -356,7 +356,7 @@ export function PlayerRover({
       }
 
       const len = Math.hypot(mx, mz)
-      const maxSpeed = isBoosting ? 24.5 : 15.5
+      const maxSpeed = isBoosting ? 29.0 : 18.0
       const defaultDist = size.width < size.height ? 18.6 : 15.2
 
       // Auto-return camera to follow the car after 0.45s of driving or 2.4s of mouse inactivity
@@ -424,7 +424,7 @@ export function PlayerRover({
       body.setLinvel({ x: 0, y: 0, z: 0 }, true)
     }
 
-    soundEngine.updateEngine(horizSpeed / 15.5, isBoosting)
+    soundEngine.updateEngine(horizSpeed / 18.0, isBoosting)
 
     // Front wheel steering pivot + dynamic chassis roll/pitch/suspension bounce
     const targetSteer = THREE.MathUtils.clamp(turnDelta * 0.65, -0.45, 0.45)
@@ -586,14 +586,14 @@ export function PlayerRover({
       if (
         !discoveredRef.current.has('stunt-ring') &&
         curPos.y > 1.35 &&
-        Math.hypot(curPos.x - 11.4, curPos.y - 2.8, curPos.z - 8.6) < 2.8
+        Math.hypot(curPos.x - 13.4, curPos.y - 2.8, curPos.z - 9.6) < 2.8
       ) {
         discoveredRef.current.add('stunt-ring')
         onSecretFound('stunt-ring', 'Stunt Ring Cleared!')
       }
       if (
         !discoveredRef.current.has('pier-espresso') &&
-        Math.hypot(curPos.x - 0, curPos.z - 89.5) < 3.0
+        Math.hypot(curPos.x - 0, curPos.z - 110.5) < 3.0
       ) {
         discoveredRef.current.add('pier-espresso')
         onSecretFound('pier-espresso', 'Pier Espresso Found!')

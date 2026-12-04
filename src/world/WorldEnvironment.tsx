@@ -114,12 +114,20 @@ uniform vec3 uDeep;
 uniform vec3 uSunColor;
 varying vec2 vWorldXZ;
 varying float vWave;
-void main() {
-  // Island footprint is a rounded square roughly 80 units half-extent
-  vec2 q = abs(vWorldXZ) - vec2(78.0, 78.0);
-  float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+float boxDist(vec2 p, vec2 b) {
+  vec2 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
 
-  float depthFactor = smoothstep(0.0, 48.0, max(0.0, dist));
+void main() {
+  // Union of all 4 archipelago island SDFs for shoreline shallows & foam
+  float dMain = boxDist(vWorldXZ, vec2(96.0, 96.0));
+  float dEast = boxDist(vWorldXZ - vec2(178.0, 8.0), vec2(53.0, 53.0));
+  float dWest = boxDist(vWorldXZ - vec2(-178.0, 16.0), vec2(53.0, 53.0));
+  float dNorth = boxDist(vWorldXZ - vec2(0.0, -178.0), vec2(53.0, 53.0));
+  float dist = min(dMain, min(dEast, min(dWest, dNorth)));
+
+  float depthFactor = smoothstep(0.0, 56.0, max(0.0, dist));
   vec3 base = mix(uShallow, uDeep, depthFactor);
 
   // Sunlit wave crest highlight
@@ -142,12 +150,12 @@ function DriftingClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const clouds = useMemo(
     () => [
-      { pos: [-90, 48, -110] as [number, number, number], scale: 2.5 },
-      { pos: [36, 54, -128] as [number, number, number], scale: 3.1 },
-      { pos: [115, 44, -68] as [number, number, number], scale: 2.4 },
-      { pos: [-122, 50, 24] as [number, number, number], scale: 2.8 },
-      { pos: [96, 48, 96] as [number, number, number], scale: 2.6 },
-      { pos: [-52, 56, 124] as [number, number, number], scale: 2.9 },
+      { pos: [-180, 68, -210] as [number, number, number], scale: 3.6 },
+      { pos: [70, 74, -240] as [number, number, number], scale: 4.2 },
+      { pos: [215, 64, -120] as [number, number, number], scale: 3.5 },
+      { pos: [-225, 70, 44] as [number, number, number], scale: 4.0 },
+      { pos: [196, 68, 176] as [number, number, number], scale: 3.8 },
+      { pos: [-102, 76, 224] as [number, number, number], scale: 4.1 },
     ],
     []
   )
@@ -184,12 +192,12 @@ function DistantArchipelago({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const peakColor = timeOfDay === 'twilight' ? '#172538' : timeOfDay === 'golden' ? '#6b7e8c' : '#5f8799'
   const peaks = useMemo(
     () => [
-      [-168, -1, -162, 30, 26],
-      [-110, -1, -195, 38, 32],
-      [142, -1, -176, 34, 28],
-      [195, -1, -96, 28, 22],
-      [-196, -1, 72, 32, 26],
-      [188, -1, 132, 36, 30],
+      [-340, -1, -330, 52, 46],
+      [-210, -1, -395, 64, 54],
+      [290, -1, -356, 58, 48],
+      [395, -1, -196, 48, 38],
+      [-396, -1, 142, 54, 44],
+      [388, -1, 262, 60, 50],
     ],
     []
   )
@@ -213,11 +221,11 @@ function SoaringSeagulls({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const birds = useMemo(
     () => [
-      { radius: 32, height: 18.5, speed: 0.19, phase: 0.2, flapOffset: 0.0 },
-      { radius: 40, height: 21.2, speed: 0.16, phase: 1.4, flapOffset: 1.3 },
-      { radius: 48, height: 19.4, speed: 0.21, phase: 2.7, flapOffset: 2.6 },
-      { radius: 28, height: 23.8, speed: 0.18, phase: 4.1, flapOffset: 3.9 },
-      { radius: 56, height: 20.3, speed: 0.14, phase: 5.3, flapOffset: 5.0 },
+      { radius: 46, height: 22.5, speed: 0.16, phase: 0.2, flapOffset: 0.0 },
+      { radius: 74, height: 26.2, speed: 0.13, phase: 1.4, flapOffset: 1.3 },
+      { radius: 98, height: 24.4, speed: 0.15, phase: 2.7, flapOffset: 2.6 },
+      { radius: 40, height: 29.8, speed: 0.14, phase: 4.1, flapOffset: 3.9 },
+      { radius: 126, height: 25.3, speed: 0.11, phase: 5.3, flapOffset: 5.0 },
     ],
     []
   )
@@ -352,27 +360,27 @@ export function WorldEnvironment({
   return (
     <>
       <color attach="background" args={[preset.fogColor]} />
-      <fog attach="fog" args={[preset.fogColor, 115, 295]} />
+      <fog attach="fog" args={[preset.fogColor, 180, 520]} />
 
       <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
       <directionalLight
-        position={[preset.sunPos[0] * 1.4, preset.sunPos[1] * 1.5, preset.sunPos[2] * 1.4]}
+        position={[preset.sunPos[0] * 1.8, preset.sunPos[1] * 1.9, preset.sunPos[2] * 1.8]}
         intensity={preset.sunIntensity}
         color={preset.sunColor}
         castShadow={!lowPower}
         shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-camera-left={-88}
-        shadow-camera-right={88}
-        shadow-camera-top={88}
-        shadow-camera-bottom={-88}
+        shadow-bias={-0.0005}
+        shadow-camera-left={-135}
+        shadow-camera-right={135}
+        shadow-camera-top={135}
+        shadow-camera-bottom={-135}
         shadow-camera-near={5}
-        shadow-camera-far={220}
+        shadow-camera-far={340}
       />
 
       {/* Gradient Sky Dome */}
       <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[340, 28, 18]} />
+        <sphereGeometry args={[620, 28, 18]} />
         <shaderMaterial
           vertexShader={SKY_VERT}
           fragmentShader={SKY_FRAG}
@@ -383,12 +391,12 @@ export function WorldEnvironment({
       </mesh>
 
       {/* Sun / Moon Disc + Additive Halo */}
-      <group position={[preset.sunPos[0] * 3.8, preset.sunPos[1] * 3.4, preset.sunPos[2] * 3.8]}>
+      <group position={[preset.sunPos[0] * 6.5, preset.sunPos[1] * 5.8, preset.sunPos[2] * 6.5]}>
         <mesh>
-          <sphereGeometry args={[7.8, 20, 20]} />
+          <sphereGeometry args={[13.5, 20, 20]} />
           <meshBasicMaterial color={preset.sunDiscColor} />
         </mesh>
-        <sprite scale={[52, 52, 1]}>
+        <sprite scale={[92, 92, 1]}>
           <spriteMaterial
             map={sunHaloTex}
             color={preset.sunColor}
@@ -406,7 +414,7 @@ export function WorldEnvironment({
 
       {/* Animated Coastal Ocean */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]}>
-        <planeGeometry args={[640, 640, lowPower ? 16 : 64, lowPower ? 16 : 64]} />
+        <planeGeometry args={[1200, 1200, lowPower ? 16 : 72, lowPower ? 16 : 72]} />
         <shaderMaterial
           vertexShader={WATER_VERT}
           fragmentShader={WATER_FRAG}
@@ -418,9 +426,9 @@ export function WorldEnvironment({
       {/* Warm sunlit floating motes */}
       {!lowPower && (
         <Sparkles
-          count={95}
-          scale={[132, 12, 132]}
-          size={1.8}
+          count={120}
+          scale={[260, 14, 260]}
+          size={2.1}
           speed={0.25}
           opacity={timeOfDay === 'twilight' ? 0.55 : 0.35}
           color={timeOfDay === 'twilight' ? '#f5d096' : '#fff5db'}
@@ -430,10 +438,10 @@ export function WorldEnvironment({
       {/* Glowing Amber Fireflies Over the Meadow at Twilight */}
       {!lowPower && timeOfDay === 'twilight' && (
         <Sparkles
-          count={120}
+          count={150}
           position={[0, 1.5, 0]}
-          scale={[124, 2.8, 124]}
-          size={3.2}
+          scale={[260, 3.0, 260]}
+          size={3.4}
           speed={0.45}
           opacity={0.85}
           color="#fde047"

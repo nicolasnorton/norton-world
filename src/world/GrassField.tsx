@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { ZONES, type TimeOfDay } from '../data/worldData'
 import type { RoverTelemetry } from './PlayerRover'
 
-const TUFT_COUNT = 4800
-const FLOWER_COUNT = 520
+const TUFT_COUNT = 5400
+const FLOWER_COUNT = 600
 
 const GRASS_VERT = /* glsl */ `
 uniform float uTime;
@@ -238,6 +238,18 @@ function buildWildflowerGeometry(): THREE.BufferGeometry {
   return geo
 }
 
+const ROAD_SEGMENTS: [number, number, number, number][] = [
+  [0, 0, -48, -44],
+  [0, 0, 48, -44],
+  [0, 0, 0, 66],
+  [0, 0, 90, 8],
+  [0, 0, -90, 16],
+  [0, 0, 0, -90],
+  [130, 8, 178, 8],
+  [-130, 16, -178, 16],
+  [0, -130, 0, -178],
+]
+
 function isClearMeadowPoint(x: number, z: number) {
   if (Math.hypot(x, z) < 8.4) return false
   for (const zDef of ZONES) {
@@ -245,13 +257,30 @@ function isClearMeadowPoint(x: number, z: number) {
       return false
     }
   }
-  for (const zDef of ZONES) {
-    if (zDef.id === 'courtyard') continue
-    if (distToSegment(x, z, 0, 0, zDef.position[0], zDef.position[2]) < 2.2) {
+  for (const [ax, az, bx, bz] of ROAD_SEGMENTS) {
+    if (distToSegment(x, z, ax, az, bx, bz) < 2.4) {
       return false
     }
   }
   return true
+}
+
+function sampleArchipelagoPoint(rand: () => number): [number, number] {
+  const r = rand()
+  if (r < 0.52) {
+    // Central Mainland (-86..86)
+    return [(rand() - 0.5) * 172, (rand() - 0.5) * 172]
+  }
+  if (r < 0.68) {
+    // East Island (178, 8) ±44
+    return [178 + (rand() - 0.5) * 88, 8 + (rand() - 0.5) * 88]
+  }
+  if (r < 0.84) {
+    // West Island (-178, 16) ±44
+    return [-178 + (rand() - 0.5) * 88, 16 + (rand() - 0.5) * 88]
+  }
+  // North Island (0, -178) ±44
+  return [(rand() - 0.5) * 88, -178 + (rand() - 0.5) * 88]
 }
 
 export function GrassField({
@@ -309,8 +338,7 @@ export function GrassField({
     let attempts = 0
     while (tufts.length < TUFT_COUNT && attempts < TUFT_COUNT * 4) {
       attempts += 1
-      const x = (rand() - 0.5) * 136
-      const z = (rand() - 0.5) * 136
+      const [x, z] = sampleArchipelagoPoint(rand)
       if (!isClearMeadowPoint(x, z)) continue
       tufts.push({
         x,
@@ -324,8 +352,7 @@ export function GrassField({
     attempts = 0
     while (flowers.length < FLOWER_COUNT && attempts < FLOWER_COUNT * 6) {
       attempts += 1
-      const x = (rand() - 0.5) * 132
-      const z = (rand() - 0.5) * 132
+      const [x, z] = sampleArchipelagoPoint(rand)
       if (!isClearMeadowPoint(x, z)) continue
       flowers.push({
         x,

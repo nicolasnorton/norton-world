@@ -24,26 +24,47 @@ export function Minimap({ telemetryRef, activeZoneId, onTeleportZone }: MinimapP
     canvas.height = size * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const worldHalf = 86
+    const worldHalf = 250
     const toMap = (v: number) => size / 2 + (v / worldHalf) * (size * 0.44)
+
+    function drawIslandBox(minX: number, maxX: number, minZ: number, maxZ: number, radius: number) {
+      const x = toMap(minX)
+      const y = toMap(minZ)
+      const w = toMap(maxX) - x
+      const h = toMap(maxZ) - y
+      ctx!.beginPath()
+      ctx!.roundRect(x, y, w, h, radius)
+      ctx!.fill()
+      ctx!.stroke()
+    }
 
     function draw() {
       ctx!.clearRect(0, 0, size, size)
 
-      // Island silhouette
-      const ix = toMap(-72)
-      const iw = toMap(72) - ix
-      ctx!.fillStyle = 'rgba(72, 114, 70, 0.55)'
-      ctx!.strokeStyle = 'rgba(230, 207, 158, 0.45)'
-      ctx!.lineWidth = 1.5
+      // 3 Long Bridges connecting Central Mainland to East, West, and North Islands
+      ctx!.strokeStyle = 'rgba(180, 134, 86, 0.92)'
+      ctx!.lineWidth = 3.2
       ctx!.beginPath()
-      ctx!.roundRect(ix, ix, iw, iw, 6)
-      ctx!.fill()
+      ctx!.moveTo(toMap(88), toMap(8))
+      ctx!.lineTo(toMap(132), toMap(8))
+      ctx!.moveTo(toMap(-132), toMap(16))
+      ctx!.lineTo(toMap(-88), toMap(16))
+      ctx!.moveTo(toMap(0), toMap(-132))
+      ctx!.lineTo(toMap(0), toMap(-88))
       ctx!.stroke()
 
+      // 4 Island Silhouettes (Central Mainland + East + West + North)
+      ctx!.fillStyle = 'rgba(72, 114, 70, 0.62)'
+      ctx!.strokeStyle = 'rgba(230, 207, 158, 0.5)'
+      ctx!.lineWidth = 1.2
+      drawIslandBox(-90, 90, -90, 90, 5)
+      drawIslandBox(130, 226, -40, 56, 4)
+      drawIslandBox(-226, -130, -32, 64, 4)
+      drawIslandBox(-48, 48, -226, -130, 4)
+
       // Roads
-      ctx!.strokeStyle = 'rgba(216, 190, 146, 0.5)'
-      ctx!.lineWidth = 2
+      ctx!.strokeStyle = 'rgba(216, 190, 146, 0.48)'
+      ctx!.lineWidth = 1.4
       const cx = toMap(0)
       const cy = toMap(0)
       for (const z of ZONES) {
@@ -103,8 +124,8 @@ export function Minimap({ telemetryRef, activeZoneId, onTeleportZone }: MinimapP
     const rect = e.currentTarget.getBoundingClientRect()
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) / 0.44
     const nz = ((e.clientY - rect.top) / rect.height - 0.5) / 0.44
-    const wx = nx * 86
-    const wz = nz * 86
+    const wx = nx * 250
+    const wz = nz * 250
 
     let closest = ZONES[0]
     let bestDist = Infinity
