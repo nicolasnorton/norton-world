@@ -74,7 +74,7 @@ export function WorldScene({
       className="w-full h-full"
     >
       <WorldEnvironment timeOfDay={timeOfDay} lowPower={lowPower} />
-      <IslandTerrain timeOfDay={timeOfDay} />
+      <IslandTerrain timeOfDay={timeOfDay} telemetryRef={telemetryRef} />
       <InteractiveProps
         resetKey={resetPropsKey}
         telemetryRef={telemetryRef}

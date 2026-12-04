@@ -1,31 +1,19 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
-import { ALLOWED_PROJECTS, ZONES, type TimeOfDay } from '../data/worldData'
+import type { TimeOfDay } from '../data/worldData'
+import type { RoverTelemetry } from './PlayerRover'
 import {
   PLANET_BRIDGES,
   PLANET_RADIUS,
+  PLANET_ROAD_PAIRS,
   continentSignedAngle,
   facingQuaternion,
-  isOnLand,
   latLonToDir,
-  minAngularDistanceToBridge,
   planetSurfaceRadius,
   surfacePosition,
   surfaceQuaternion,
 } from './planetMath'
-
-function minAngularDistanceToSegment(dir: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
-  const n = new THREE.Vector3().crossVectors(a, b)
-  if (n.lengthSq() < 1e-6) return dir.angleTo(a)
-  n.normalize()
-  const crossA = new THREE.Vector3().crossVectors(n, a)
-  const crossB = new THREE.Vector3().crossVectors(b, n)
-  if (dir.dot(crossA) >= 0 && dir.dot(crossB) >= 0) {
-    return Math.abs(Math.asin(THREE.MathUtils.clamp(dir.dot(n), -1, 1)))
-  }
-  return Math.min(dir.angleTo(a), dir.angleTo(b))
-}
 import {
   createCompassRoseTexture,
   createMeadowTexture,
@@ -33,6 +21,7 @@ import {
   createStonePlazaTexture,
   createWoodPlankTexture,
 } from './proceduralTextures'
+import { getPlanetFoliage } from './worldColliders'
 
 function createPlazaHintTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -257,21 +246,35 @@ function RadialTree({
   scale,
   isTwilight,
   idx,
+  telemetryRef,
 }: {
   dir: THREE.Vector3
   scale: number
   isTwilight: boolean
   idx: number
+  telemetryRef: MutableRefObject<RoverTelemetry>
 }) {
   const canopyRef = useRef<THREE.Group>(null)
   const pos = useMemo(() => surfacePosition(dir, -0.08), [dir])
   const quat = useMemo(() => surfaceQuaternion(dir, idx * 0.9), [dir, idx])
+  const bumpPhaseRef = useRef(0)
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!canopyRef.current) return
     const t = clock.getElapsedTime()
-    canopyRef.current.rotation.z = Math.sin(t * 1.3 + idx * 0.9) * 0.035
-    canopyRef.current.rotation.x = Math.cos(t * 1.1 + idx * 0.6) * 0.025
+    const d = Math.hypot(
+      telemetryRef.current.x - pos.x,
+      telemetryRef.current.y - pos.y,
+      telemetryRef.current.z - pos.z
+    )
+    if (d < 2.35 && telemetryRef.current.speed > 1.5) {
+      bumpPhaseRef.current = Math.min(1, bumpPhaseRef.current + delta * 8)
+    } else {
+      bumpPhaseRef.current = Math.max(0, bumpPhaseRef.current - delta * 2.2)
+    }
+    const jolt = bumpPhaseRef.current * Math.sin(t * 22 + idx) * 0.14
+    canopyRef.current.rotation.z = Math.sin(t * 1.3 + idx * 0.9) * 0.035 + jolt
+    canopyRef.current.rotation.x = Math.cos(t * 1.1 + idx * 0.6) * 0.025 + jolt * 0.7
   })
 
   const shadeLeaf = isTwilight ? '#1b3d2d' : '#326b3b'
@@ -306,7 +309,41 @@ function RadialTree({
   )
 }
 
-export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
+function CampfireEmbers() {
+  const emberRefs = useRef<(THREE.Mesh | null)[]>([])
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime()
+    emberRefs.current.forEach((m, i) => {
+      if (!m) return
+      const phase = (t * 0.65 + i * 0.25) % 1
+      m.position.set(
+        Math.sin(t * 3.2 + i * 1.9) * 0.22,
+        0.55 + phase * 1.45,
+        Math.cos(t * 2.7 + i * 1.3) * 0.22
+      )
+      const s = Math.max(0.1, (1 - phase) * 1.1)
+      m.scale.setScalar(s)
+    })
+  })
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={`ember-${i}`} ref={(el) => { emberRefs.current[i] = el }}>
+          <dodecahedronGeometry args={[0.075, 0]} />
+          <meshStandardMaterial color="#fef08a" emissive="#fb923c" emissiveIntensity={2.6} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
+export function IslandTerrain({
+  timeOfDay,
+  telemetryRef,
+}: {
+  timeOfDay: TimeOfDay
+  telemetryRef: MutableRefObject<RoverTelemetry>
+}) {
   const isTwilight = timeOfDay === 'twilight'
   const flameRef = useRef<THREE.Mesh>(null)
 
@@ -348,91 +385,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const ramp2Dir = useMemo(() => latLonToDir(72, -162), [])
   const campfireDir = useMemo(() => latLonToDir(58, 138), [])
   const pierDir = useMemo(() => latLonToDir(47.5, 90), [])
-
-  const roadPairs = useMemo(() => {
-    const pole = latLonToDir(90, 0)
-    const pairs: [THREE.Vector3, THREE.Vector3][] = [
-      [pole, latLonToDir(62, -132)], // Lead Gen
-      [pole, latLonToDir(62, -48)],  // CRM
-      [pole, latLonToDir(57.5, 90)], // Contact Dock
-      [pole, latLonToDir(51, 0)],    // East Bridge approach
-      [pole, latLonToDir(51, 180)],  // West Bridge approach
-      [pole, latLonToDir(51, -90)],  // North Bridge approach
-      [latLonToDir(22, 0), latLonToDir(0, 0)],     // East bridge -> Ads
-      [latLonToDir(23, 180), latLonToDir(0, 180)], // West bridge -> Atelier
-      [latLonToDir(22, -90), latLonToDir(0, -90)], // North bridge -> AI Lab
-    ]
-    return pairs
-  }, [])
-
-  // Deterministic trees & boulders across Mainland + 3 Equatorial Continents (cleared from roads, billboards & landmarks)
-  const { trees, rocks, bushes } = useMemo(() => {
-    let seed = 9001
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647
-      return (seed - 1) / 2147483646
-    }
-
-    const landmarkDirs = [pierDir, ramp1Dir, ramp2Dir, campfireDir]
-    const billboardDirs = ALLOWED_PROJECTS.map((p) => new THREE.Vector3(...p.billboardDir).normalize())
-    const zoneDirs = ZONES.map((z) => new THREE.Vector3(...z.dir).normalize())
-
-    const isClearOfPathsAndFeatures = (dir: THREE.Vector3, minZoneRad: number) => {
-      if (zoneDirs.some((zd) => dir.angleTo(zd) < minZoneRad)) return false
-      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.26)) return false
-      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.14)) return false
-      if (minAngularDistanceToBridge(dir) < 0.1) return false
-      if (roadPairs.some(([a, b]) => minAngularDistanceToSegment(dir, a, b) < 0.085)) return false
-      return true
-    }
-
-    const tOut: { dir: THREE.Vector3; s: number }[] = []
-    let guard = 0
-    while (tOut.length < 26 && guard < 1200) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      if (!isOnLand(dir, -0.09)) continue
-      if (!isClearOfPathsAndFeatures(dir, 0.26)) continue
-      if (tOut.some((t) => dir.angleTo(t.dir) < 0.12)) continue
-      tOut.push({ dir, s: 0.95 + rand() * 0.35 })
-    }
-
-    const rOut: { dir: THREE.Vector3; s: number; rot: number }[] = []
-    guard = 0
-    while (rOut.length < 14 && guard < 600) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      const edge = continentSignedAngle(dir)
-      if (edge < -0.07 || edge > 0.02) continue
-      if (zoneDirs.some((zd) => dir.angleTo(zd) < 0.24)) continue
-      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.2)) continue
-      if (minAngularDistanceToBridge(dir) < 0.1) continue
-      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.13)) continue
-      rOut.push({ dir, s: 1.3 + rand() * 0.9, rot: rand() * Math.PI * 2 })
-    }
-
-    const palette = ['#fb7185', '#f59e0b', '#f472b6', '#34d399', '#a78bfa']
-    const bOut: { dir: THREE.Vector3; bloom: string }[] = []
-    guard = 0
-    while (bOut.length < 10 && guard < 500) {
-      guard++
-      const u = rand() * 2 - 1
-      const theta = rand() * Math.PI * 2
-      const s = Math.sqrt(1 - u * u)
-      const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
-      if (!isOnLand(dir, -0.07)) continue
-      if (!isClearOfPathsAndFeatures(dir, 0.17)) continue
-      bOut.push({ dir, bloom: palette[bOut.length % palette.length] })
-    }
-
-    return { trees: tOut, rocks: rOut, bushes: bOut }
-  }, [roadPairs, pierDir, ramp1Dir, ramp2Dir, campfireDir])
+  const { trees, rocks, bushes } = useMemo(() => getPlanetFoliage(), [])
 
   return (
     <group>
@@ -470,7 +423,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       </group>
 
       {/* Curved Great-Circle Stone Roads */}
-      {roadPairs.map(([fromDir, toDir], idx) => (
+      {PLANET_ROAD_PAIRS.map(([fromDir, toDir], idx) => (
         <CurvedStoneRoad
           key={`road-${idx}`}
           fromDir={fromDir}
@@ -540,7 +493,14 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
       {/* Painterly Trees Growing Radially Across Continents */}
       {trees.map((t, idx) => (
-        <RadialTree key={`tree-${idx}`} dir={t.dir} scale={t.s} isTwilight={isTwilight} idx={idx} />
+        <RadialTree
+          key={`tree-${idx}`}
+          dir={t.dir}
+          scale={t.s}
+          isTwilight={isTwilight}
+          idx={idx}
+          telemetryRef={telemetryRef}
+        />
       ))}
 
       {/* Flowering Bushes */}
@@ -591,6 +551,7 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           <coneGeometry args={[0.24, 0.62, 8]} />
           <meshStandardMaterial color="#fb923c" emissive="#f97316" emissiveIntensity={isTwilight ? 2.4 : 1.5} />
         </mesh>
+        <CampfireEmbers />
         <group position={[1.6, 0, -1.3]}>
           <mesh castShadow position={[0, 1.35, 0]}>
             <cylinderGeometry args={[0.05, 0.06, 2.7, 8]} />

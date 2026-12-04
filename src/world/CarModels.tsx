@@ -95,7 +95,7 @@ function SharedWheelsAndLights({
   wheelX = 0.89,
   wheelZ = 0.72,
   wheelScale = 1,
-  wheelY = 0.34,
+  wheelY = 0.365,
   headlightY = 0.59,
   headlightZ = 1.14,
   brakeY = 0.74,
@@ -455,7 +455,7 @@ function ApexGtBody({ rig }: { rig: CarRigRefs }) {
         wheelX={0.92}
         wheelZ={0.78}
         wheelScale={0.88}
-        wheelY={0.3}
+        wheelY={0.32}
         headlightY={0.44}
         headlightZ={1.24}
         brakeY={0.5}
@@ -550,7 +550,7 @@ function CyberBuggyBody({ rig }: { rig: CarRigRefs }) {
         wheelX={0.98}
         wheelZ={0.8}
         wheelScale={1.14}
-        wheelY={0.39}
+        wheelY={0.415}
         headlightY={0.66}
         headlightZ={1.22}
         brakeY={0.76}
@@ -648,7 +648,7 @@ function RetroSurfVanBody({ rig }: { rig: CarRigRefs }) {
         wheelX={0.86}
         wheelZ={0.76}
         wheelScale={0.94}
-        wheelY={0.32}
+        wheelY={0.345}
         headlightY={0.62}
         headlightZ={1.24}
         brakeY={0.68}

@@ -2,8 +2,15 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
 import type { RoverTelemetry } from './PlayerRover'
-import { PLANET_RADIUS, latLonToDir, surfacePosition, surfaceQuaternion } from './planetMath'
-import { createBeachBallTexture } from './proceduralTextures'
+import {
+  PLANET_BOOST_PADS,
+  PLANET_RADIUS,
+  facingQuaternion,
+  latLonToDir,
+  surfacePosition,
+  surfaceQuaternion,
+} from './planetMath'
+import { createBeachBallTexture, createRampChevronTexture } from './proceduralTextures'
 
 function createLetterTexture(letter: string, bg: string, fg: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -229,6 +236,147 @@ function SouthPoleEspressoEasterEgg({ dir, found }: { dir: THREE.Vector3; found:
   )
 }
 
+function TurboBoostPad({
+  dir,
+  targetDir,
+  color,
+  tex,
+}: {
+  dir: THREE.Vector3
+  targetDir: THREE.Vector3
+  color: string
+  tex: THREE.CanvasTexture
+}) {
+  const glowRef = useRef<THREE.MeshStandardMaterial>(null)
+  const pos = useMemo(() => surfacePosition(dir, 0.16), [dir])
+  const quat = useMemo(() => facingQuaternion(dir, targetDir), [dir, targetDir])
+
+  useFrame(({ clock }) => {
+    if (glowRef.current) {
+      glowRef.current.emissiveIntensity = 0.85 + Math.sin(clock.getElapsedTime() * 5) * 0.4
+    }
+  })
+
+  return (
+    <group position={pos} quaternion={quat}>
+      <mesh receiveShadow>
+        <boxGeometry args={[2.5, 0.1, 3.0]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.5} metalness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.15, 2.65]} />
+        <meshStandardMaterial
+          ref={glowRef}
+          map={tex}
+          color={color}
+          emissive={color}
+          emissiveIntensity={1.1}
+          roughness={0.35}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+function RadialKnockProp({
+  dir,
+  kind,
+  telemetryRef,
+}: {
+  dir: THREE.Vector3
+  kind: 'pin' | 'cone'
+  telemetryRef: MutableRefObject<RoverTelemetry>
+}) {
+  const groupRef = useRef<THREE.Group>(null)
+  const stRef = useRef({
+    dir: dir.clone().normalize(),
+    vel: new THREE.Vector3(),
+    alt: 0.08,
+    vRad: 0,
+    tiltX: 0,
+    tiltZ: 0,
+    spinRate: 0,
+  })
+
+  useFrame((_, delta) => {
+    const st = stRef.current
+    const dt = Math.min(delta, 0.05)
+    const rov = new THREE.Vector3(telemetryRef.current.x, telemetryRef.current.y, telemetryRef.current.z)
+    const pos = st.dir.clone().multiplyScalar(PLANET_RADIUS + st.alt)
+    const deltaVec = pos.clone().sub(rov)
+    const dist = deltaVec.length()
+
+    if (dist < 1.55 && dist > 0.001) {
+      const pushDir = deltaVec.addScaledVector(st.dir, -deltaVec.dot(st.dir))
+      if (pushDir.lengthSq() > 1e-6) {
+        pushDir.normalize()
+        const kick = 9.5 + telemetryRef.current.speed * 0.75
+        st.vel.addScaledVector(pushDir, kick)
+        st.vRad = Math.max(st.vRad, 4.8 + telemetryRef.current.speed * 0.25)
+        st.spinRate = 9.0
+      }
+    }
+
+    if (st.vel.lengthSq() > 0.001 || st.alt > 0.08 || st.vRad > 0) {
+      st.dir.addScaledVector(st.vel, dt / PLANET_RADIUS).normalize()
+      st.vel.addScaledVector(st.dir, -st.vel.dot(st.dir))
+      st.vel.multiplyScalar(Math.exp(-2.8 * dt))
+      st.vRad -= 20 * dt
+      st.alt += st.vRad * dt
+      st.tiltX += st.spinRate * dt
+      st.tiltZ += st.spinRate * 0.65 * dt
+      if (st.alt <= 0.08) {
+        st.alt = 0.08
+        if (st.vRad < -1.5) {
+          st.vRad = -st.vRad * 0.42
+          st.spinRate *= 0.6
+        } else {
+          st.vRad = 0
+          st.spinRate = 0
+        }
+      }
+    }
+
+    if (groupRef.current) {
+      groupRef.current.position.copy(st.dir).multiplyScalar(PLANET_RADIUS + st.alt)
+      const q = surfaceQuaternion(st.dir, 0)
+      if (st.spinRate > 0.1 || Math.abs(st.tiltX) > 0.01) {
+        const tumble = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(st.tiltX) * 1.1, 0, Math.cos(st.tiltZ) * 1.1))
+        q.multiply(tumble)
+      }
+      groupRef.current.quaternion.copy(q)
+    }
+  })
+
+  return (
+    <group ref={groupRef} position={surfacePosition(dir, 0.08)} quaternion={surfaceQuaternion(dir, 0)}>
+      {kind === 'pin' ? (
+        <>
+          <mesh castShadow position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.16, 0.22, 0.9, 10]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.68, 0]}>
+            <cylinderGeometry args={[0.17, 0.17, 0.14, 10]} />
+            <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={0.45} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh castShadow position={[0, 0.06, 0]}>
+            <boxGeometry args={[0.52, 0.1, 0.52]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.8} />
+          </mesh>
+          <mesh castShadow position={[0, 0.42, 0]}>
+            <coneGeometry args={[0.21, 0.68, 10]} />
+            <meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={0.3} />
+          </mesh>
+        </>
+      )}
+    </group>
+  )
+}
+
 export function InteractiveProps({
   resetKey,
   telemetryRef,
@@ -254,10 +402,52 @@ export function InteractiveProps({
   const goalDir = useMemo(() => latLonToDir(74, 18), [])
   const stuntDir = useMemo(() => latLonToDir(76, 48), [])
   const espressoDir = useMemo(() => latLonToDir(43.5, 90), [])
+  const boostTex = useMemo(() => createRampChevronTexture(), [])
+  useEffect(() => () => boostTex.dispose(), [boostTex])
+
+  const pinDirs = useMemo(() => {
+    const base = latLonToDir(72, -138)
+    const offsets: [number, number][] = [
+      [0, 0],
+      [-0.55, -0.75],
+      [0.55, -0.75],
+      [-1.1, -1.5],
+      [0, -1.5],
+      [1.1, -1.5],
+    ]
+    return offsets.map(([ox, oz]) =>
+      base.clone().multiplyScalar(PLANET_RADIUS).add(new THREE.Vector3(ox, 0, oz)).normalize()
+    )
+  }, [])
+
+  const coneDirs = useMemo(() => {
+    const base = latLonToDir(69, -46)
+    return [-1.2, -0.4, 0.4, 1.2].map((ox, i) =>
+      base.clone().multiplyScalar(PLANET_RADIUS).add(new THREE.Vector3(ox, 0, i % 2 === 0 ? 0.35 : -0.35)).normalize()
+    )
+  }, [])
+
   const goalScored = foundSecrets.includes('beach-goal')
 
   return (
     <group key={resetKey}>
+      {PLANET_BOOST_PADS.map((pad) => (
+        <TurboBoostPad
+          key={pad.id}
+          dir={pad.dir}
+          targetDir={pad.targetDir}
+          color={pad.color}
+          tex={boostTex}
+        />
+      ))}
+
+      {pinDirs.map((pDir, idx) => (
+        <RadialKnockProp key={`pin-${idx}`} dir={pDir} kind="pin" telemetryRef={telemetryRef} />
+      ))}
+
+      {coneDirs.map((cDir, idx) => (
+        <RadialKnockProp key={`cone-${idx}`} dir={cDir} kind="cone" telemetryRef={telemetryRef} />
+      ))}
       {letters.map((ch, idx) => (
         <RadialLetterBlock
           key={`letter-${idx}`}

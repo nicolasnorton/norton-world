@@ -151,6 +151,49 @@ class SoundEngine {
     })
   }
 
+  playBump(intensity = 1) {
+    if (this.muted) return
+    const ctx = this.ensureContext()
+    if (!ctx) return
+
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(118, now)
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.11)
+    const vol = Math.min(0.08, 0.032 + intensity * 0.03)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.14)
+  }
+
+  playBoostPad() {
+    if (this.muted) return
+    const ctx = this.ensureContext()
+    if (!ctx) return
+
+    const now = ctx.currentTime
+    ;[330, 495].forEach((startFreq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(startFreq, now + i * 0.03)
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 2.2, now + 0.24)
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + i * 0.03)
+      osc.stop(now + 0.3)
+    })
+  }
+
   dispose() {
     try {
       this.osc?.stop()

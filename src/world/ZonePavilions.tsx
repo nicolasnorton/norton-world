@@ -319,12 +319,46 @@ function AtelierGalleryPavilion() {
   )
 }
 
+function createArchSignTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 96
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#111827'
+    ctx.fillRect(0, 0, 512, 96)
+    ctx.strokeStyle = '#e7a95b'
+    ctx.lineWidth = 4
+    ctx.strokeRect(6, 6, 500, 84)
+    ctx.fillStyle = '#fef3c7'
+    ctx.font = 'bold 34px "Space Grotesk", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('NORTON  •  PLANET HUB', 256, 50)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 function AiLabGeodesicPavilion() {
   const coreRef = useRef<THREE.Mesh>(null)
+  const ring1Ref = useRef<THREE.Mesh>(null)
+  const ring2Ref = useRef<THREE.Mesh>(null)
   useFrame(({ clock }, delta) => {
-    if (!coreRef.current) return
-    coreRef.current.rotation.y += delta * 0.9
-    coreRef.current.position.y = 1.9 + Math.sin(clock.getElapsedTime() * 2.1) * 0.22
+    const t = clock.getElapsedTime()
+    if (coreRef.current) {
+      coreRef.current.rotation.y += delta * 0.9
+      coreRef.current.position.y = 1.9 + Math.sin(t * 2.1) * 0.22
+    }
+    if (ring1Ref.current) {
+      ring1Ref.current.rotation.y += delta * 0.85
+      ring1Ref.current.rotation.z = Math.sin(t * 0.7) * 0.28
+    }
+    if (ring2Ref.current) {
+      ring2Ref.current.rotation.y -= delta * 1.15
+      ring2Ref.current.rotation.x = Math.cos(t * 0.8) * 0.35
+    }
   })
 
   return (
@@ -341,6 +375,15 @@ function AiLabGeodesicPavilion() {
       <mesh position={[0, 1.8, 0]}>
         <icosahedronGeometry args={[2.52, 1]} />
         <meshStandardMaterial color="#7c3aed" opacity={0.14} transparent roughness={0.2} />
+      </mesh>
+      {/* Counter-Rotating Orbiting Holographic Energy Rings */}
+      <mesh ref={ring1Ref} position={[0, 1.9, 0]} rotation={[0.4, 0, 0]}>
+        <torusGeometry args={[3.05, 0.045, 8, 40]} />
+        <meshStandardMaterial color="#c4b5fd" emissive="#a78bfa" emissiveIntensity={1.6} />
+      </mesh>
+      <mesh ref={ring2Ref} position={[0, 1.9, 0]} rotation={[-0.6, 0.5, 0]}>
+        <torusGeometry args={[3.3, 0.04, 8, 40]} />
+        <meshStandardMaterial color="#67e8f9" emissive="#38bdf8" emissiveIntensity={1.5} />
       </mesh>
       {/* Floating Core */}
       <mesh ref={coreRef} position={[0, 1.9, 0]}>
@@ -500,6 +543,9 @@ export function ZonePavilions({
   activeZoneId: string | null
   onSelectZone: (zoneId: string) => void
 }) {
+  const archSignTex = useMemo(() => createArchSignTexture(), [])
+  useEffect(() => () => archSignTex.dispose(), [archSignTex])
+
   return (
     <group>
       {ZONES.map((zone) => {
@@ -527,6 +573,24 @@ export function ZonePavilions({
                   <boxGeometry args={[7.4, 0.48, 0.65]} />
                   <meshStandardMaterial color="#e7a95b" roughness={0.4} />
                 </mesh>
+                {/* Illuminated Courtyard Arch Marquee */}
+                <mesh position={[0, 3.5, 0.34]}>
+                  <planeGeometry args={[5.4, 0.38]} />
+                  <meshBasicMaterial map={archSignTex} />
+                </mesh>
+                {/* Warm Pillar Base Lantern Bollards */}
+                {[-3.2, 3.2].map((lx, lIdx) => (
+                  <group key={`bollard-${lIdx}`} position={[lx, 0, 0.48]}>
+                    <mesh castShadow position={[0, 0.3, 0]}>
+                      <cylinderGeometry args={[0.14, 0.18, 0.6, 8]} />
+                      <meshStandardMaterial color="#1e293b" roughness={0.6} />
+                    </mesh>
+                    <mesh position={[0, 0.65, 0]}>
+                      <sphereGeometry args={[0.14, 10, 10]} />
+                      <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={1.8} />
+                    </mesh>
+                  </group>
+                ))}
                 {/* Warm Bistro String-Light Bulbs Suspended Across the Arch */}
                 {[-2.55, -1.7, -0.85, 0, 0.85, 1.7, 2.55].map((bx, bIdx) => {
                   const sag = (1 - (bx / 2.75) * (bx / 2.75)) * 0.24

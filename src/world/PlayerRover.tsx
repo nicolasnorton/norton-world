@@ -5,12 +5,14 @@ import { ZONES, type CameraMode, type CarModelId, type TimeOfDay } from '../data
 import { soundEngine } from '../lib/soundEngine'
 import { CarModelView } from './CarModels'
 import {
+  PLANET_BOOST_PADS,
   PLANET_RADIUS,
-  continentSignedAngle,
+  getBridgeSurfaceInfo,
+  getExactGroundAltitude,
   latLonToDir,
-  minAngularDistanceToBridge,
 } from './planetMath'
 import { createRacingStripeTexture } from './proceduralTextures'
+import { getWorldColliders } from './worldColliders'
 
 export interface TouchVector {
   x: number
@@ -159,6 +161,28 @@ export function PlayerRover({
   const activeZoneRef = useRef<string | null>('courtyard')
   const stuntClearedRef = useRef(false)
   const espressoFoundRef = useRef(false)
+  const turboTimerRef = useRef(0)
+  const turboCooldownRef = useRef(0)
+  const lastBumpTimeRef = useRef(0)
+  const particleBurstRef = useRef(0)
+  const colliders = useMemo(() => getWorldColliders(), [])
+
+  // Dust & turbo spark particles
+  const particleMeshRef = useRef<THREE.InstancedMesh>(null)
+  const particlesRef = useRef(
+    Array.from({ length: 48 }, () => ({
+      active: false,
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      age: 0,
+      life: 0.5,
+      size: 0.14,
+      color: new THREE.Color('#e7d3b0'),
+    }))
+  )
+  const particleIdxRef = useRef(0)
+  const particleEmitTimerRef = useRef(0)
+  const particleDummy = useMemo(() => new THREE.Object3D(), [])
 
   // Mouse-drag orbit + scroll zoom + idle auto-return
   const isDraggingRef = useRef(false)
@@ -429,17 +453,20 @@ export function PlayerRover({
     }
     hopWasDownRef.current = hopDown
 
-    // Determine surface under rover (continent, suspension bridge, or shallow coastal lagoon)
-    const onLand = continentSignedAngle(up) <= 0.015
-    const onBridge = minAngularDistanceToBridge(up) < 0.055
-    const groundAlt = onBridge ? 0.24 : onLand ? 0.065 : -0.22
-    const inWater = !onLand && !onBridge && altitudeRef.current < 0.05
+    // Determine exact surface height under rover (bridge arch, Courtyard cap, road, land, or shallow ocean)
+    const groundInfo = getExactGroundAltitude(up)
+    const groundAlt = groundInfo.alt
+    const inWater = groundInfo.surface === 'water' && altitudeRef.current < 0.05
+
+    if (turboTimerRef.current > 0) turboTimerRef.current = Math.max(0, turboTimerRef.current - dt)
+    if (turboCooldownRef.current > 0) turboCooldownRef.current = Math.max(0, turboCooldownRef.current - dt)
+    const activeBoosting = boosting || turboTimerRef.current > 0
 
     const throttle = (k.forward ? 1 : 0) - (k.backward ? 1 : 0) + touchY
     const steerInput = (k.left ? 1 : 0) - (k.right ? 1 : 0) - touchX
 
     if (!paused) {
-      // Steering with gentle turn-rate scaling
+      // Steering with smooth speed-sensitive turn-rate scaling
       const targetSteer = steerInput * 0.56
       currentSteerRef.current = THREE.MathUtils.lerp(
         currentSteerRef.current,
@@ -457,10 +484,10 @@ export function PlayerRover({
       }
 
       // Forward / reverse acceleration & car-model flavor handling
-      const baseMax = boosting ? 24 : 16
+      const baseMax = activeBoosting ? 26 : 16
       const modelMul = carModel === 'gt' ? 1.15 : carModel === 'cyber' ? 1.08 : carModel === 'retro' ? 0.94 : 1.0
       const maxSpeed = (inWater ? baseMax * 0.58 : baseMax) * modelMul
-      const accel = boosting ? 38 : 26
+      const accel = activeBoosting ? 42 : 26
 
       if (Math.abs(throttle) > 0.05) {
         velRef.current.addScaledVector(fwd, throttle * accel * dt)
@@ -470,6 +497,22 @@ export function PlayerRover({
       for (const rampDir of rampDirs) {
         if (up.angleTo(rampDir) < 0.05 && altitudeRef.current <= groundAlt + 0.25 && Math.abs(forwardSpeed) > 6.5) {
           radialVelRef.current = Math.max(radialVelRef.current, 10.5)
+        }
+      }
+
+      // Turbo Boost Pads
+      for (const pad of PLANET_BOOST_PADS) {
+        if (
+          altitudeRef.current <= groundAlt + 0.35 &&
+          turboCooldownRef.current <= 0 &&
+          up.angleTo(pad.dir) * PLANET_RADIUS < 1.9
+        ) {
+          turboTimerRef.current = 0.85
+          turboCooldownRef.current = 0.7
+          velRef.current.addScaledVector(fwd, 12)
+          soundEngine.playBoostPad()
+          particleBurstRef.current = Math.max(particleBurstRef.current, 14)
+          break
         }
       }
 
@@ -500,6 +543,54 @@ export function PlayerRover({
         velRef.current.addScaledVector(up, -velRef.current.dot(up))
       }
 
+      // Bridge guardrail constraint so wheels track inside railings cleanly
+      const bridgeAfter = getBridgeSurfaceInfo(up)
+      if (bridgeAfter && bridgeAfter.planeDist > 0.042 && altitudeRef.current < bridgeAfter.alt + 0.9) {
+        const dotN = up.dot(bridgeAfter.tangentNormal)
+        const sgn = dotN >= 0 ? 1 : -1
+        const excess = bridgeAfter.planeDist - 0.042
+        up.addScaledVector(bridgeAfter.tangentNormal, -sgn * excess).normalize()
+        fwd.addScaledVector(up, -fwd.dot(up)).normalize()
+        const velSide = velRef.current.dot(bridgeAfter.tangentNormal)
+        if (velSide * sgn > 0) {
+          velRef.current.addScaledVector(bridgeAfter.tangentNormal, -velSide * 1.15)
+        }
+        velRef.current.addScaledVector(up, -velRef.current.dot(up))
+      }
+
+      // Solid obstacle collision (trees, rocks, arch pillars, billboard stanchions, zone pavilions & lighthouse)
+      const CAR_RADIUS = 1.15
+      for (const col of colliders) {
+        if (altitudeRef.current >= col.maxHeight) continue
+        const ang = up.angleTo(col.dir)
+        const arcDist = ang * PLANET_RADIUS
+        const minDist = col.radius + CAR_RADIUS
+        if (arcDist < minDist && arcDist > 1e-4) {
+          // Tangent vector on sphere pointing away from collider center toward rover
+          tmpRight.copy(up).multiplyScalar(up.dot(col.dir)).sub(col.dir)
+          if (tmpRight.lengthSq() < 1e-8) continue
+          tmpRight.normalize()
+
+          const penAngle = (minDist - arcDist) / PLANET_RADIUS
+          up.addScaledVector(tmpRight, penAngle).normalize()
+          fwd.addScaledVector(up, -fwd.dot(up)).normalize()
+          velRef.current.addScaledVector(up, -velRef.current.dot(up))
+
+          const inward = velRef.current.dot(tmpRight)
+          if (inward < 0) {
+            velRef.current.addScaledVector(tmpRight, -inward * 1.35)
+            velRef.current.multiplyScalar(0.84)
+            suspensionBounceRef.current = -0.1
+            const nowSec = state.clock.elapsedTime
+            if (Math.abs(inward) > 2.2 && nowSec - lastBumpTimeRef.current > 0.22) {
+              lastBumpTimeRef.current = nowSec
+              soundEngine.playBump(Math.min(1, Math.abs(inward) / 10))
+            }
+          }
+          speedScalarRef.current = velRef.current.length()
+        }
+      }
+
       // Jump timers + radial jump / gravity
       if (jumpBufferRef.current > 0) jumpBufferRef.current = Math.max(0, jumpBufferRef.current - dt)
       if (coyoteTimerRef.current > 0) coyoteTimerRef.current = Math.max(0, coyoteTimerRef.current - dt)
@@ -515,6 +606,7 @@ export function PlayerRover({
         jumpBufferRef.current = 0
         coyoteTimerRef.current = 0
         suspensionBounceRef.current = -0.14
+        particleBurstRef.current = Math.max(particleBurstRef.current, 8)
       }
 
       if (radialVelRef.current > 0) {
@@ -533,6 +625,7 @@ export function PlayerRover({
       if (altitudeRef.current <= groundAlt) {
         if (prevAltitudeRef.current > groundAlt + 0.35 && radialVelRef.current < -3.5) {
           suspensionBounceRef.current = -Math.min(0.24, Math.abs(radialVelRef.current) * 0.018)
+          particleBurstRef.current = Math.max(particleBurstRef.current, 10)
         }
         altitudeRef.current = groundAlt
         radialVelRef.current = 0
@@ -758,12 +851,84 @@ export function PlayerRover({
     camera.up.copy(smoothedCamUpRef.current)
     camera.position.copy(smoothedCamPosRef.current)
     camera.lookAt(smoothedLookAtRef.current)
+
+    // Emit & simulate dust puffs and turbo/landing spark particles
+    const pMesh = particleMeshRef.current
+    if (pMesh) {
+      const pool = particlesRef.current
+      const groundedNow = altitudeRef.current <= groundAlt + 0.25
+      particleEmitTimerRef.current += dt
+
+      const spawnParticle = (spark: boolean) => {
+        const p = pool[particleIdxRef.current % pool.length]
+        particleIdxRef.current++
+        const sideJitter = (Math.random() - 0.5) * 1.4
+        p.active = true
+        p.age = 0
+        p.life = spark ? 0.42 : 0.52
+        p.size = spark ? 0.14 : 0.2
+        p.pos
+          .copy(tmpCarPos)
+          .addScaledVector(fwd, -1.25)
+          .addScaledVector(tmpRight, sideJitter)
+          .addScaledVector(up, 0.24)
+        p.vel
+          .copy(fwd)
+          .multiplyScalar(-2.2 - Math.random() * 2.5)
+          .addScaledVector(up, 1.5 + Math.random() * (spark ? 3.8 : 2.1))
+          .addScaledVector(tmpRight, (Math.random() - 0.5) * 2.6)
+        p.color.set(spark ? (Math.random() > 0.4 ? '#38bdf8' : '#fbbf24') : inWater ? '#e0f2fe' : '#e7d3b0')
+      }
+
+      if (particleBurstRef.current > 0) {
+        const count = Math.min(6, particleBurstRef.current)
+        for (let b = 0; b < count; b++) spawnParticle(true)
+        particleBurstRef.current -= count
+      } else if (groundedNow && spd > 5.5 && particleEmitTimerRef.current > (activeBoosting ? 0.035 : 0.075)) {
+        particleEmitTimerRef.current = 0
+        spawnParticle(activeBoosting)
+      }
+
+      for (let i = 0; i < pool.length; i++) {
+        const p = pool[i]
+        if (!p.active) {
+          particleDummy.scale.setScalar(0)
+          particleDummy.updateMatrix()
+          pMesh.setMatrixAt(i, particleDummy.matrix)
+          continue
+        }
+        p.age += dt
+        if (p.age >= p.life) {
+          p.active = false
+          particleDummy.scale.setScalar(0)
+          particleDummy.updateMatrix()
+          pMesh.setMatrixAt(i, particleDummy.matrix)
+          continue
+        }
+        p.pos.addScaledVector(p.vel, dt)
+        p.vel.multiplyScalar(Math.exp(-3.5 * dt))
+        const fade = 1 - p.age / p.life
+        particleDummy.position.copy(p.pos)
+        particleDummy.rotation.set(p.age * 4, p.age * 3, 0)
+        particleDummy.scale.setScalar(p.size * fade)
+        particleDummy.updateMatrix()
+        pMesh.setMatrixAt(i, particleDummy.matrix)
+        pMesh.setColorAt(i, p.color)
+      }
+      pMesh.instanceMatrix.needsUpdate = true
+      if (pMesh.instanceColor) pMesh.instanceColor.needsUpdate = true
+    }
   })
 
   const beamOpacity = cameraMode === 'hood' ? 0 : timeOfDay === 'twilight' ? 0.36 : 0.14
 
   return (
-    <group ref={rootGroupRef}>
+    <>
+      <instancedMesh ref={particleMeshRef} args={[undefined, undefined, 48]} frustumCulled={false}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
+      </instancedMesh>
+      <group ref={rootGroupRef}>
       {/* Contact Shadow Projected Onto Curved Planet Surface */}
       <mesh ref={contactShadowRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
         <planeGeometry args={[2.9, 3.6]} />
@@ -791,5 +956,6 @@ export function PlayerRover({
         />
       </group>
     </group>
+    </>
   )
 }
