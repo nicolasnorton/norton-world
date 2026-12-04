@@ -1,5 +1,21 @@
+import { latLonTuple, surfacePositionTuple } from '../world/planetMath'
+
 export type TimeOfDay = 'golden' | 'day' | 'twilight'
 export type CameraMode = 'chase' | 'hood' | 'isometric' | 'cinematic'
+export type CarModelId = 'rover' | 'gt' | 'cyber' | 'retro'
+
+export const CAR_MODELS: {
+  id: CarModelId
+  label: string
+  shortLabel: string
+  tagline: string
+  accent: string
+}[] = [
+  { id: 'rover', label: 'Safari Rover', shortLabel: 'Rover', tagline: 'Expedition 4x4', accent: '#e7a95b' },
+  { id: 'gt', label: 'Apex GT', shortLabel: 'GT', tagline: 'Track Supercar', accent: '#ef4444' },
+  { id: 'cyber', label: 'Cyber Buggy', shortLabel: 'Cyber', tagline: 'Neon Dune Rail', accent: '#38bdf8' },
+  { id: 'retro', label: 'Surf Van', shortLabel: 'Van', tagline: 'Coastal Camper', accent: '#14b8a6' },
+]
 
 export const CAMERA_MODES: {
   id: CameraMode
@@ -7,9 +23,9 @@ export const CAMERA_MODES: {
   shortLabel: string
   description: string
 }[] = [
-  { id: 'chase', label: 'Chase', shortLabel: 'Chase', description: 'Follows behind rover' },
-  { id: 'hood', label: 'Hood', shortLabel: 'Hood', description: 'Over-the-hood driver view' },
-  { id: 'isometric', label: 'Isometric', shortLabel: 'Iso', description: 'Classic diorama overview' },
+  { id: 'chase', label: 'Chase', shortLabel: 'Chase', description: 'Follows behind car' },
+  { id: 'hood', label: 'Hood', shortLabel: 'Hood', description: 'Over-the-hood view' },
+  { id: 'isometric', label: 'Globe Iso', shortLabel: 'Globe', description: 'Orbital small-planet overview' },
   { id: 'cinematic', label: 'Cinematic', shortLabel: 'Cine', description: 'Low sweeping hero angle' },
 ]
 
@@ -18,6 +34,9 @@ export interface ZoneDef {
   name: string
   shortName: string
   subtitle: string
+  lat: number
+  lon: number
+  dir: [number, number, number]
   position: [number, number, number]
   radius: number
   color: string
@@ -31,8 +50,8 @@ export interface ProjectItem {
   isDemo: boolean
   zoneId: string
   position: [number, number, number]
-  billboardPosition: [number, number, number]
-  billboardRotationY: number
+  billboardDir: [number, number, number]
+  billboardTargetDir: [number, number, number]
   iframeAllowed: boolean
   description: string
   href: string
@@ -41,84 +60,111 @@ export interface ProjectItem {
   external?: boolean
 }
 
+function makeZone(
+  id: string,
+  name: string,
+  shortName: string,
+  subtitle: string,
+  lat: number,
+  lon: number,
+  radius: number,
+  color: string,
+  description: string
+): ZoneDef {
+  const dir = latLonTuple(lat, lon)
+  return {
+    id,
+    name,
+    shortName,
+    subtitle,
+    lat,
+    lon,
+    dir,
+    position: surfacePositionTuple(dir),
+    radius,
+    color,
+    description,
+  }
+}
+
 export const ZONES: ZoneDef[] = [
-  {
-    id: 'courtyard',
-    name: 'Landing Courtyard',
-    shortName: 'Courtyard',
-    subtitle: 'Nicolás Norton • Ecuador → US SMBs',
-    position: [0, 0, 0],
-    radius: 8.5,
-    color: '#e7a95b',
-    description:
-      'Ecuador-based builder helping US small businesses with lead generation, CRM, Google & Meta ads, websites, and AI implementation ($50/hour).',
-  },
-  {
-    id: 'leadgen',
-    name: 'Lead Gen Boulevard',
-    shortName: 'Lead Gen',
-    subtitle: 'Speed-to-Lead & Intake',
-    position: [-48, 0, -44],
-    radius: 8.0,
-    color: '#f59e0b',
-    description:
-      'Landing pages wired to instant SMS, email, and 30-minute estimate booking so new leads never wait.',
-  },
-  {
-    id: 'crm',
-    name: 'CRM Workshop',
-    shortName: 'CRM',
-    subtitle: 'GoHighLevel & HubSpot',
-    position: [48, 0, -44],
-    radius: 8.0,
-    color: '#38bdf8',
-    description:
-      'Clean pipeline stages (New, Qualified, Booked), missed-call text-back, and calendar routing.',
-  },
-  {
-    id: 'ads',
-    name: 'Ads Island',
-    shortName: 'Ads',
-    subtitle: 'Google & Meta Reporting',
-    position: [178, 0, 8],
-    radius: 9.0,
-    color: '#34d399',
-    description:
-      'Spend, leads, and cost per qualified lead tracked cleanly across the East Bridge with transparent Example data separation.',
-  },
-  {
-    id: 'atelier',
-    name: 'Website Atelier Island',
-    shortName: 'Atelier',
-    subtitle: 'Fast Static & Product Builds',
-    position: [-178, 0, 16],
-    radius: 9.5,
-    color: '#fb7185',
-    description:
-      'React, TypeScript, Vite, and Tailwind sites built for clarity, craft, and conversion on the West Island.',
-  },
-  {
-    id: 'ailab',
-    name: 'AI Lab Island',
-    shortName: 'AI Lab',
-    subtitle: 'KB-Grounded Receptionists',
-    position: [0, 0, -178],
-    radius: 9.0,
-    color: '#a78bfa',
-    description:
-      'Fixed knowledge-base assistants with 911 safety guardrails and human handoff tasks on the North Island.',
-  },
-  {
-    id: 'dock',
-    name: 'Contact Dock',
-    shortName: 'Contact',
-    subtitle: '$50/hour • GHL-Backed Form',
-    position: [0, 0, 66],
-    radius: 8.5,
-    color: '#f97316',
-    description:
-      'Send a project inquiry directly into GoHighLevel or explore the Three.js landing portfolio view.',
-  },
+  makeZone(
+    'courtyard',
+    'Landing Courtyard',
+    'Courtyard',
+    'North Pole • Ecuador → US SMBs',
+    90,
+    0,
+    8.5,
+    '#e7a95b',
+    'Ecuador-based builder helping US small businesses with lead generation, CRM, Google & Meta ads, websites, and AI implementation ($50/hour).'
+  ),
+  makeZone(
+    'leadgen',
+    'Lead Gen Boulevard',
+    'Lead Gen',
+    'Speed-to-Lead & Intake',
+    62,
+    -132,
+    8.0,
+    '#f59e0b',
+    'Landing pages wired to instant SMS, email, and 30-minute estimate booking so new leads never wait.'
+  ),
+  makeZone(
+    'crm',
+    'CRM Workshop',
+    'CRM',
+    'GoHighLevel & HubSpot',
+    62,
+    -48,
+    8.0,
+    '#38bdf8',
+    'Clean pipeline stages (New, Qualified, Booked), missed-call text-back, and calendar routing.'
+  ),
+  makeZone(
+    'ads',
+    'Ads Continent',
+    'Ads',
+    'Google & Meta Reporting',
+    0,
+    0,
+    9.0,
+    '#34d399',
+    'Spend, leads, and cost per qualified lead tracked cleanly across the East Bridge with transparent Example data separation.'
+  ),
+  makeZone(
+    'atelier',
+    'Website Atelier',
+    'Atelier',
+    'Fast Static & Product Builds',
+    0,
+    180,
+    9.5,
+    '#fb7185',
+    'React, TypeScript, Vite, and Tailwind sites built for clarity, craft, and conversion on the West Continent.'
+  ),
+  makeZone(
+    'ailab',
+    'AI Lab Continent',
+    'AI Lab',
+    'KB-Grounded Receptionists',
+    0,
+    -90,
+    9.0,
+    '#a78bfa',
+    'Fixed knowledge-base assistants with 911 safety guardrails and human handoff tasks on the North Continent.'
+  ),
+  makeZone(
+    'dock',
+    'Contact Dock',
+    'Contact',
+    '$50/hour • WhatsApp & GHL Form',
+    56,
+    90,
+    8.5,
+    '#f97316',
+    'Send a project inquiry into GoHighLevel or message instantaneously on WhatsApp.'
+  ),
 ]
 
 export const ALLOWED_PROJECTS: ProjectItem[] = [
@@ -129,13 +175,29 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-25, 1.8, 2],
-    billboardPosition: [-12.5, 0, -24],
-    billboardRotationY: 0.34,
+    billboardDir: latLonTuple(69, -114),
+    billboardTargetDir: latLonTuple(88, 90),
     iframeAllowed: true,
     description: 'Interactive skin assessment concept and clinical treatment booking flow for Mónica Mejía in Cuenca.',
     href: 'https://mm-centro-estetico.nicolasnorton.workers.dev/',
     previewImage: '/previews/mm-centro.jpg',
     domainLabel: 'mm-centro-estetico.nicolasnorton.workers.dev',
+    external: true,
+  },
+  {
+    id: 'figowebs',
+    name: 'FigoWebs (Lasintentica)',
+    category: 'Independent web design studio',
+    isDemo: false,
+    zoneId: 'atelier',
+    position: [-20, 1.8, 8],
+    billboardDir: latLonTuple(69, -66),
+    billboardTargetDir: latLonTuple(88, 90),
+    iframeAllowed: true,
+    description: 'Bespoke studio showcase with an interactive draggable wall of custom client and concept websites.',
+    href: 'https://www.lasintentica.com/',
+    previewImage: '/previews/lasintentica.jpg',
+    domainLabel: 'lasintentica.com',
     external: true,
   },
   {
@@ -145,8 +207,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-14, 1.8, 14],
-    billboardPosition: [-195, 0, 18],
-    billboardRotationY: 1.48,
+    billboardDir: latLonTuple(-4, 165),
+    billboardTargetDir: latLonTuple(0, 180),
     iframeAllowed: false,
     description: 'High-contrast 3D showcase and visual identity build for HIMIKO — A Society of Visual Creators.',
     href: 'https://himikostudio.com/',
@@ -161,8 +223,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-14, 1.8, 2],
-    billboardPosition: [-192, 0, 4],
-    billboardRotationY: 0.72,
+    billboardDir: latLonTuple(10, 170),
+    billboardTargetDir: latLonTuple(4, 180),
     iframeAllowed: true,
     description:
       'Digital political consultancy platform for Latin America featuring data intelligence, strategy, and Simulador Social.',
@@ -178,29 +240,13 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: false,
     zoneId: 'atelier',
     position: [-25, 1.8, 13],
-    billboardPosition: [-191, 0, 31],
-    billboardRotationY: 2.2,
+    billboardDir: latLonTuple(-12, 178),
+    billboardTargetDir: latLonTuple(0, 180),
     iframeAllowed: false,
     description: 'Curated wine catalog, tasting discovery flow, and sommelier ordering journey for Vinardos.',
     href: 'https://vinardos.com/',
     previewImage: '/previews/vinardos.jpg',
     domainLabel: 'vinardos.com',
-    external: true,
-  },
-  {
-    id: 'figowebs',
-    name: 'FigoWebs (Lasintentica)',
-    category: 'Independent web design studio',
-    isDemo: false,
-    zoneId: 'atelier',
-    position: [-20, 1.8, 8],
-    billboardPosition: [12.5, 0, -24],
-    billboardRotationY: -0.34,
-    iframeAllowed: true,
-    description: 'Bespoke studio showcase with an interactive draggable wall of custom client and concept websites.',
-    href: 'https://www.lasintentica.com/',
-    previewImage: '/previews/lasintentica.jpg',
-    domainLabel: 'lasintentica.com',
     external: true,
   },
   {
@@ -210,8 +256,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'leadgen',
     position: [-16, 1.8, -20],
-    billboardPosition: [-36, 0, -52],
-    billboardRotationY: -0.45,
+    billboardDir: latLonTuple(54, -142),
+    billboardTargetDir: latLonTuple(72, -132),
     iframeAllowed: true,
     description: 'Fictional Charlotte HVAC demo wired to Supabase, GoHighLevel pipeline stages, SMS/email, and booking.',
     href: 'https://ridgeline-hvac.pages.dev/',
@@ -226,8 +272,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ailab',
     position: [14, 1.8, 23],
-    billboardPosition: [-15, 0, -184],
-    billboardRotationY: 0.42,
+    billboardDir: latLonTuple(-6, -104),
+    billboardTargetDir: latLonTuple(6, -90),
     iframeAllowed: true,
     description: 'Fictional Austin dental demo with fixed knowledge base, 911 guardrails, calendar booking, and human handoff.',
     href: 'https://willowbrook-dental-d1d.pages.dev/',
@@ -242,8 +288,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ailab',
     position: [0, 1.8, -172],
-    billboardPosition: [15, 0, -184],
-    billboardRotationY: -0.42,
+    billboardDir: latLonTuple(-6, -76),
+    billboardTargetDir: latLonTuple(6, -90),
     iframeAllowed: true,
     description: 'AI receptionist landing experience demonstrating fixed-KB answers, GoHighLevel booking, and escalation rules.',
     href: 'https://beacon-ai-273.pages.dev/',
@@ -258,8 +304,8 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     isDemo: true,
     zoneId: 'ads',
     position: [26, 1.8, 4],
-    billboardPosition: [192, 0, 0],
-    billboardRotationY: -0.68,
+    billboardDir: latLonTuple(-8, 10),
+    billboardTargetDir: latLonTuple(6, 0),
     iframeAllowed: true,
     description: 'Fictional CPQL reporting dashboard pairing live demo GA4 events with transparently labeled Example data.',
     href: 'https://ridgeline-insights.pages.dev/',

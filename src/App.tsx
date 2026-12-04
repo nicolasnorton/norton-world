@@ -1,11 +1,12 @@
-import { Camera, Compass, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
+import { Camera, Car, Compass, MessageCircle, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
 import { Minimap } from './components/Minimap'
 import { VirtualJoystick } from './components/VirtualJoystick'
 import { ZoneDrawer } from './components/ZoneDrawer'
-import { CAMERA_MODES, ZONES, type CameraMode, type TimeOfDay } from './data/worldData'
+import { CAMERA_MODES, CAR_MODELS, ZONES, type CameraMode, type CarModelId, type TimeOfDay } from './data/worldData'
 import { soundEngine } from './lib/soundEngine'
+import { getWhatsAppUrl } from './lib/whatsappLink'
 import type { RoverTelemetry, TouchVector } from './world/PlayerRover'
 
 const LazyWorldScene = lazy(() =>
@@ -91,12 +92,14 @@ export default function App() {
   const [muted, setMuted] = useState(true)
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('golden')
   const [cameraMode, setCameraMode] = useState<CameraMode>('chase')
+  const [carModel, setCarModel] = useState<CarModelId>('rover')
   const [resetPropsKey, setResetPropsKey] = useState(0)
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null)
   const [activeZoneId, setActiveZoneId] = useState<string | null>('courtyard')
   const [drawerZoneId, setDrawerZoneId] = useState<string | null>(null)
   const [mobileZonesOpen, setMobileZonesOpen] = useState(false)
   const [mobileCamOpen, setMobileCamOpen] = useState(false)
+  const [mobileCarOpen, setMobileCarOpen] = useState(false)
   const [foundSecrets, setFoundSecrets] = useState<string[]>([])
   const [secretToast, setSecretToast] = useState<{ title: string; count: number } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
@@ -104,7 +107,19 @@ export default function App() {
   const touchInputRef = useRef<TouchVector>({ x: 0, y: 0 })
   const boostRef = useRef(false)
   const hopTriggerRef = useRef(false)
-  const telemetryRef = useRef<RoverTelemetry>({ x: 0, y: 0.6, z: 4.5, yaw: Math.PI, speed: 0 })
+  const telemetryRef = useRef<RoverTelemetry>({
+    x: 0,
+    y: 57.82,
+    z: 4.55,
+    yaw: Math.PI,
+    speed: 0,
+    upX: 0,
+    upY: 0.9969,
+    upZ: 0.0785,
+    fwdX: 0,
+    fwdY: 0.0785,
+    fwdZ: -0.9969,
+  })
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -156,6 +171,13 @@ export default function App() {
     })
   }, [])
 
+  const cycleCarModel = useCallback(() => {
+    setCarModel((cur) => {
+      const idx = CAR_MODELS.findIndex((c) => c.id === cur)
+      return CAR_MODELS[(idx + 1) % CAR_MODELS.length].id
+    })
+  }, [])
+
   const teleportToZone = useCallback((zoneId: string) => {
     const z = ZONES.find((item) => item.id === zoneId)
     if (!z) return
@@ -164,6 +186,7 @@ export default function App() {
     setDrawerZoneId(z.id)
     setMobileZonesOpen(false)
     setMobileCamOpen(false)
+    setMobileCarOpen(false)
   }, [])
 
   function cycleTimeOfDay() {
@@ -214,6 +237,7 @@ export default function App() {
           paused={paused}
           timeOfDay={timeOfDay}
           cameraMode={cameraMode}
+          carModel={carModel}
           resetPropsKey={resetPropsKey}
           activeZoneId={activeZoneId}
           foundSecrets={foundSecrets}
@@ -224,6 +248,7 @@ export default function App() {
           onZoneChange={handleZoneChange}
           onSelectZone={teleportToZone}
           onCycleCameraMode={cycleCameraMode}
+          onCycleCarModel={cycleCarModel}
           onSecretFound={handleSecretFound}
         />
       </Suspense>
@@ -251,7 +276,7 @@ export default function App() {
           <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
           <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
           <span className="text-[11px] text-slate-300 hidden xl:inline">
-            • WASD Drive • V Camera • Drag Orbit • H Horn • $50/hr
+            • WASD Drive • Space Jump • G Car • V Camera • $50/hr
           </span>
           {foundSecrets.length > 0 && (
             <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#e7a95b]/20 text-[#fbbf24] text-[10px] font-mono font-semibold">
@@ -261,6 +286,30 @@ export default function App() {
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-2">
+          {/* Desktop 4-Model Car Selector */}
+          <div
+            role="group"
+            aria-label="Car model"
+            className="hidden lg:inline-flex items-center gap-0.5 rounded-full world-glass p-1"
+          >
+            <Car className="w-3.5 h-3.5 text-[#e7a95b] mx-1.5 shrink-0" />
+            {CAR_MODELS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCarModel(c.id)}
+                title={`${c.label} — ${c.tagline}`}
+                className={`px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                  carModel === c.id
+                    ? 'bg-[#e7a95b] text-[#0e1418]'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {c.shortLabel}
+              </button>
+            ))}
+          </div>
+
           {/* Desktop 4-Mode Camera Selector */}
           <div
             role="group"
@@ -274,7 +323,7 @@ export default function App() {
                 type="button"
                 onClick={() => setCameraMode(m.id)}
                 title={`${m.label}: ${m.description}`}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
                   cameraMode === m.id
                     ? 'bg-[#e7a95b] text-[#0e1418]'
                     : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -285,18 +334,48 @@ export default function App() {
             ))}
           </div>
 
+          {/* Instant WhatsApp Contact CTA */}
+          <a
+            href={getWhatsAppUrl('Hi Nicolás, I explored norton-world and want to discuss a project.')}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Instant WhatsApp chat"
+            title="Chat on WhatsApp (+593 97 869 2413)"
+            className="inline-flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#051a12] text-[11px] font-semibold shadow-lg shadow-emerald-500/20 transition-colors shrink-0"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">WhatsApp</span>
+          </a>
+
           {/* Mobile/Tablet Quick Zone Menu Toggle */}
           <button
             type="button"
             onClick={() => {
               setMobileZonesOpen((v) => !v)
               setMobileCamOpen(false)
+              setMobileCarOpen(false)
             }}
-            className="md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-full world-glass text-[11px] font-medium cursor-pointer"
+            aria-label="Zones menu"
+            className="md:hidden inline-flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full world-glass text-[11px] font-medium cursor-pointer shrink-0"
             aria-expanded={mobileZonesOpen}
           >
             <Compass className="w-3.5 h-3.5 text-[#e7a95b]" />
-            <span>Zones</span>
+            <span className="hidden sm:inline">Zones</span>
+          </button>
+
+          {/* Mobile/Tablet Car Model Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileCarOpen((v) => !v)
+              setMobileCamOpen(false)
+              setMobileZonesOpen(false)
+            }}
+            aria-label={`Car model (currently ${carModel})`}
+            aria-expanded={mobileCarOpen}
+            className="lg:hidden p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer shrink-0"
+          >
+            <Car className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#e7a95b]" />
           </button>
 
           {/* Mobile/Tablet Camera Mode Toggle */}
@@ -305,10 +384,11 @@ export default function App() {
             onClick={() => {
               setMobileCamOpen((v) => !v)
               setMobileZonesOpen(false)
+              setMobileCarOpen(false)
             }}
             aria-label={`Camera mode (currently ${cameraMode})`}
             aria-expanded={mobileCamOpen}
-            className="lg:hidden p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+            className="lg:hidden p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer shrink-0"
           >
             <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#e7a95b]" />
           </button>
@@ -363,6 +443,30 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Mobile Collapsible Car Model Drawer */}
+      {mobileCarOpen && (
+        <div className="lg:hidden fixed top-16 right-3 z-40 rounded-2xl world-glass p-2 grid grid-cols-2 gap-1.5 shadow-2xl w-60">
+          {CAR_MODELS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setCarModel(c.id)
+                setMobileCarOpen(false)
+              }}
+              className={`px-3 py-2 rounded-xl text-left text-xs font-medium cursor-pointer transition-colors ${
+                carModel === c.id ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/5 text-white hover:bg-white/10'
+              }`}
+            >
+              <div>{c.label}</div>
+              <div className={`text-[10px] ${carModel === c.id ? 'text-[#0e1418]/75' : 'text-slate-400'}`}>
+                {c.tagline}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Mobile Collapsible Camera Mode Drawer */}
       {mobileCamOpen && (
@@ -472,10 +576,28 @@ export default function App() {
             World Controls &amp; Settings
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, tap or hold <strong>Space</strong> to jump, <strong>H</strong> to honk, <strong>V</strong> to switch camera modes. Drag to orbit, scroll to zoom, and press <strong>C</strong> (or double-click) to reset. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
+            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, tap or hold <strong>Space</strong> to jump, <strong>G</strong> to swap cars, <strong>H</strong> to honk, <strong>V</strong> for camera modes. Drag to orbit, scroll to zoom, and press <strong>R</strong> to reset position. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the planet radar.
           </p>
 
           <div className="space-y-2.5 text-sm">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+              <span>Car</span>
+              <div className="flex gap-1">
+                {CAR_MODELS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCarModel(c.id)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
+                      carModel === c.id ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/10 text-white'
+                    }`}
+                  >
+                    {c.shortLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
               <span>Camera</span>
               <div className="flex gap-1">

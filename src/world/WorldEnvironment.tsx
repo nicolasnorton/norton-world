@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { TimeOfDay } from '../data/worldData'
+import { OCEAN_RADIUS, latLonToDir, surfaceQuaternion } from './planetMath'
 
 interface PresetConfig {
-  skyTop: string
+  skyZenith: string
   skyMid: string
   skyHorizon: string
   fogColor: string
@@ -18,276 +19,204 @@ interface PresetConfig {
   waterShallow: string
   waterDeep: string
   sunDiscColor: string
+  atmoColor: string
 }
 
 const PRESETS: Record<TimeOfDay, PresetConfig> = {
   golden: {
-    skyTop: '#244e78',
-    skyMid: '#7ea8c7',
-    skyHorizon: '#f8d29c',
-    fogColor: '#e8cda8',
-    sunPos: [44, 24, -38],
+    skyZenith: '#142b47',
+    skyMid: '#3a6b96',
+    skyHorizon: '#f6c890',
+    fogColor: '#1f3654',
+    sunPos: [140, 88, -110],
     sunColor: '#ffcf8b',
-    sunIntensity: 2.35,
+    sunIntensity: 2.3,
     hemiSky: '#a8d5f2',
-    hemiGround: '#d8b786',
+    hemiGround: '#4a5568',
     hemiIntensity: 1.05,
-    waterShallow: '#28a9a6',
-    waterDeep: '#0d4c68',
+    waterShallow: '#26b0ad',
+    waterDeep: '#0a486b',
     sunDiscColor: '#ffe9ba',
+    atmoColor: '#fbbf24',
   },
   day: {
-    skyTop: '#256bb8',
-    skyMid: '#79beee',
-    skyHorizon: '#dff2fc',
-    fogColor: '#cde8f6',
-    sunPos: [30, 48, 22],
+    skyZenith: '#174f96',
+    skyMid: '#4d9de0',
+    skyHorizon: '#bfe7fb',
+    fogColor: '#3674ad',
+    sunPos: [110, 155, 85],
     sunColor: '#fff9ea',
-    sunIntensity: 2.2,
-    hemiSky: '#b8e3ff',
-    hemiGround: '#c9c49d',
+    sunIntensity: 2.25,
+    hemiSky: '#c7e8ff',
+    hemiGround: '#54665c',
     hemiIntensity: 1.15,
-    waterShallow: '#25b5b8',
-    waterDeep: '#0c597d',
+    waterShallow: '#25b8bc',
+    waterDeep: '#0b5a82',
     sunDiscColor: '#fffbe6',
+    atmoColor: '#7dd3fc',
   },
   twilight: {
-    skyTop: '#0b1628',
-    skyMid: '#1e3556',
-    skyHorizon: '#56446b',
-    fogColor: '#1b283f',
-    sunPos: [-28, 30, -34],
+    skyZenith: '#050b16',
+    skyMid: '#12223d',
+    skyHorizon: '#3c2e54',
+    fogColor: '#0e192b',
+    sunPos: [-110, 95, -135],
     sunColor: '#a3c8f5',
-    sunIntensity: 1.25,
+    sunIntensity: 1.35,
     hemiSky: '#688fc4',
-    hemiGround: '#24352f',
-    hemiIntensity: 0.78,
-    waterShallow: '#144e61',
-    waterDeep: '#081c2c',
+    hemiGround: '#1a2733',
+    hemiIntensity: 0.85,
+    waterShallow: '#145369',
+    waterDeep: '#061a2b',
     sunDiscColor: '#e5f0ff',
+    atmoColor: '#818cf8',
   },
 }
 
 const SKY_VERT = /* glsl */ `
-varying vec3 vWorldPos;
+varying vec3 vWorldDir;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
-  vWorldPos = wp.xyz;
+  vWorldDir = normalize(wp.xyz);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `
 
 const SKY_FRAG = /* glsl */ `
-uniform vec3 uTop;
+uniform vec3 uZenith;
 uniform vec3 uMid;
 uniform vec3 uHorizon;
-varying vec3 vWorldPos;
+varying vec3 vWorldDir;
 void main() {
-  float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
-  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.34, h));
-  col = mix(col, uTop, smoothstep(0.32, 0.92, h));
+  float elev = abs(vWorldDir.y);
+  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.42, elev));
+  col = mix(col, uZenith, smoothstep(0.38, 0.92, elev));
   gl_FragColor = vec4(col, 1.0);
 }
 `
 
-const WATER_VERT = /* glsl */ `
+const SPHERICAL_OCEAN_VERT = /* glsl */ `
 uniform float uTime;
-varying vec2 vWorldXZ;
+varying vec3 vDir;
 varying float vWave;
 void main() {
-  vec3 pos = position;
-  vec4 wp = modelMatrix * vec4(pos, 1.0);
-  float w1 = sin(wp.x * 0.14 + uTime * 1.15) * 0.12;
-  float w2 = cos(wp.z * 0.18 + uTime * 0.95) * 0.1;
-  float w3 = sin((wp.x + wp.z) * 0.28 - uTime * 1.4) * 0.06;
-  pos.y += w1 + w2 + w3;
-  vWave = w1 + w2 + w3;
-  vWorldXZ = wp.xz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  vec3 n = normalize(position);
+  float w1 = sin(n.x * 16.0 + n.z * 12.0 + uTime * 1.45) * 0.08;
+  float w2 = cos(n.y * 18.0 - n.x * 14.0 + uTime * 1.15) * 0.06;
+  vec3 displaced = position + n * (w1 + w2);
+  vDir = n;
+  vWave = w1 + w2;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
 }
 `
 
-const WATER_FRAG = /* glsl */ `
+const SPHERICAL_OCEAN_FRAG = /* glsl */ `
 uniform float uTime;
 uniform vec3 uShallow;
 uniform vec3 uDeep;
 uniform vec3 uSunColor;
-varying vec2 vWorldXZ;
+varying vec3 vDir;
 varying float vWave;
-float boxDist(vec2 p, vec2 b) {
-  vec2 q = abs(p) - b;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+
+float sphereDist(vec3 d, vec3 center, float rad) {
+  return acos(clamp(dot(d, center), -1.0, 1.0)) - rad;
 }
 
 void main() {
-  // Union of all 4 archipelago island SDFs for shoreline shallows & foam
-  float dMain = boxDist(vWorldXZ, vec2(96.0, 96.0));
-  float dEast = boxDist(vWorldXZ - vec2(178.0, 8.0), vec2(53.0, 53.0));
-  float dWest = boxDist(vWorldXZ - vec2(-178.0, 16.0), vec2(53.0, 53.0));
-  float dNorth = boxDist(vWorldXZ - vec2(0.0, -178.0), vec2(53.0, 53.0));
-  float dist = min(dMain, min(dEast, min(dWest, dNorth)));
+  // Match planetMath.ts CONTINENT_DEFS geodesic radii
+  float dMain  = sphereDist(vDir, vec3(0.0, 1.0, 0.0), 0.72);
+  float dAds   = sphereDist(vDir, vec3(1.0, 0.0, 0.0), 0.42);
+  float dAtel  = sphereDist(vDir, vec3(-1.0, 0.0, 0.0), 0.44);
+  float dAi    = sphereDist(vDir, vec3(0.0, 0.0, -1.0), 0.42);
+  float dSouth = sphereDist(vDir, vec3(0.0, -1.0, 0.0), 0.25);
 
-  float depthFactor = smoothstep(0.0, 56.0, max(0.0, dist));
+  float edge = min(dMain, min(dAds, min(dAtel, min(dAi, dSouth))));
+  float shore = max(0.0, edge);
+  float depthFactor = smoothstep(0.0, 0.42, shore);
   vec3 base = mix(uShallow, uDeep, depthFactor);
 
-  // Sunlit wave crest highlight
-  float crest = smoothstep(0.06, 0.24, vWave);
+  float crest = smoothstep(0.03, 0.12, vWave);
   base = mix(base, uSunColor, crest * 0.22);
 
-  // Animated shoreline foam ring hugging the beach edge
-  float ripple = sin(dist * 1.7 - uTime * 2.2) * 0.5 + 0.5;
-  float shoreZone = 1.0 - smoothstep(0.2, 4.2, max(0.0, dist));
-  float foam = shoreZone * smoothstep(0.45, 0.85, ripple + shoreZone * 0.45);
-  vec3 finalColor = mix(base, vec3(0.95, 0.98, 1.0), foam * 0.72);
+  float ripple = sin(edge * 48.0 - uTime * 2.4) * 0.5 + 0.5;
+  float foamZone = 1.0 - smoothstep(0.0, 0.09, shore);
+  float foam = foamZone * smoothstep(0.4, 0.85, ripple + foamZone * 0.45);
+  vec3 col = mix(base, vec3(0.95, 0.98, 1.0), foam * 0.72);
 
-  gl_FragColor = vec4(finalColor, 0.96);
+  gl_FragColor = vec4(col, 0.96);
 }
 `
 
-function DriftingClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
+const ATMO_VERT = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+void main() {
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vNormal = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz);
+  gl_Position = projectionMatrix * mvPos;
+}
+`
+
+const ATMO_FRAG = /* glsl */ `
+uniform vec3 uColor;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+void main() {
+  float rim = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 2.5);
+  gl_FragColor = vec4(uColor, rim * 0.34);
+}
+`
+
+function OrbitingPlanetClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
   const groupRef = useRef<THREE.Group>(null)
   const cloudColor = timeOfDay === 'twilight' ? '#495a7a' : timeOfDay === 'golden' ? '#fff0db' : '#ffffff'
 
-  const clouds = useMemo(
-    () => [
-      { pos: [-180, 68, -210] as [number, number, number], scale: 3.6 },
-      { pos: [70, 74, -240] as [number, number, number], scale: 4.2 },
-      { pos: [215, 64, -120] as [number, number, number], scale: 3.5 },
-      { pos: [-225, 70, 44] as [number, number, number], scale: 4.0 },
-      { pos: [196, 68, 176] as [number, number, number], scale: 3.8 },
-      { pos: [-102, 76, 224] as [number, number, number], scale: 4.1 },
-    ],
-    []
-  )
+  const clouds = useMemo(() => {
+    const specs: [number, number, number, number][] = [
+      [68, -35, 73, 1.35],
+      [62, 130, 75, 1.5],
+      [25, -140, 74, 1.4],
+      [22, 48, 76, 1.6],
+      [18, -50, 73, 1.35],
+      [-28, 120, 75, 1.45],
+      [-22, -25, 74, 1.4],
+      [-45, 220, 76, 1.55],
+      [-65, -110, 74, 1.35],
+      [42, 70, 75, 1.4],
+    ]
+    return specs.map(([lat, lon, r, scale]) => {
+      const dir = latLonToDir(lat, lon)
+      return {
+        pos: dir.clone().multiplyScalar(r).toArray() as [number, number, number],
+        quat: surfaceQuaternion(dir, (lon * Math.PI) / 180),
+        scale,
+      }
+    })
+  }, [])
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.006
+      groupRef.current.rotation.y += delta * 0.012
+      groupRef.current.rotation.z += delta * 0.004
     }
   })
 
   return (
     <group ref={groupRef}>
       {clouds.map((c, idx) => (
-        <group key={idx} position={c.pos} scale={c.scale}>
+        <group key={idx} position={c.pos} quaternion={c.quat} scale={c.scale}>
           <mesh position={[0, 0, 0]}>
-            <dodecahedronGeometry args={[3.4, 0]} />
+            <dodecahedronGeometry args={[3.2, 0]} />
             <meshStandardMaterial color={cloudColor} roughness={0.95} />
           </mesh>
-          <mesh position={[2.8, -0.4, 0.6]}>
-            <dodecahedronGeometry args={[2.5, 0]} />
-            <meshStandardMaterial color={cloudColor} roughness={0.95} />
-          </mesh>
-          <mesh position={[-2.6, -0.5, -0.4]}>
+          <mesh position={[2.6, -0.35, 0.5]}>
             <dodecahedronGeometry args={[2.3, 0]} />
             <meshStandardMaterial color={cloudColor} roughness={0.95} />
           </mesh>
-        </group>
-      ))}
-    </group>
-  )
-}
-
-function DistantArchipelago({ timeOfDay }: { timeOfDay: TimeOfDay }) {
-  const peakColor = timeOfDay === 'twilight' ? '#172538' : timeOfDay === 'golden' ? '#6b7e8c' : '#5f8799'
-  const peaks = useMemo(
-    () => [
-      [-340, -1, -330, 52, 46],
-      [-210, -1, -395, 64, 54],
-      [290, -1, -356, 58, 48],
-      [395, -1, -196, 48, 38],
-      [-396, -1, 142, 54, 44],
-      [388, -1, 262, 60, 50],
-    ],
-    []
-  )
-
-  return (
-    <group>
-      {peaks.map(([x, y, z, r, h], idx) => (
-        <mesh key={idx} position={[x, y + h * 0.35, z]}>
-          <coneGeometry args={[r, h, 6]} />
-          <meshStandardMaterial color={peakColor} roughness={0.95} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
-function SoaringSeagulls({ timeOfDay }: { timeOfDay: TimeOfDay }) {
-  const birdRefs = useRef<(THREE.Group | null)[]>([])
-  const leftWingRefs = useRef<(THREE.Mesh | null)[]>([])
-  const rightWingRefs = useRef<(THREE.Mesh | null)[]>([])
-
-  const birds = useMemo(
-    () => [
-      { radius: 46, height: 22.5, speed: 0.16, phase: 0.2, flapOffset: 0.0 },
-      { radius: 74, height: 26.2, speed: 0.13, phase: 1.4, flapOffset: 1.3 },
-      { radius: 98, height: 24.4, speed: 0.15, phase: 2.7, flapOffset: 2.6 },
-      { radius: 40, height: 29.8, speed: 0.14, phase: 4.1, flapOffset: 3.9 },
-      { radius: 126, height: 25.3, speed: 0.11, phase: 5.3, flapOffset: 5.0 },
-    ],
-    []
-  )
-
-  const featherColor = timeOfDay === 'twilight' ? '#cbd5e1' : '#ffffff'
-
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
-    birds.forEach((b, idx) => {
-      const grp = birdRefs.current[idx]
-      if (!grp) return
-      const angle = t * b.speed + b.phase
-      const nx = Math.cos(angle) * b.radius
-      const nz = Math.sin(angle) * b.radius
-      const ny = b.height + Math.sin(t * 0.9 + b.phase) * 0.85
-      grp.position.set(nx, ny, nz)
-      // Face tangent along orbit
-      grp.rotation.y = -angle
-      grp.rotation.z = 0.14
-
-      const flap = Math.sin(t * 5.6 + b.flapOffset) * 0.48
-      if (leftWingRefs.current[idx]) {
-        leftWingRefs.current[idx]!.rotation.z = flap
-      }
-      if (rightWingRefs.current[idx]) {
-        rightWingRefs.current[idx]!.rotation.z = -flap
-      }
-    })
-  })
-
-  return (
-    <group>
-      {birds.map((_, idx) => (
-        <group
-          key={idx}
-          ref={(el) => {
-            birdRefs.current[idx] = el
-          }}
-        >
-          {/* Slender body */}
-          <mesh>
-            <boxGeometry args={[0.16, 0.12, 0.56]} />
-            <meshStandardMaterial color={featherColor} roughness={0.6} />
-          </mesh>
-          {/* Flapping left & right gull wings */}
-          <mesh
-            ref={(el) => {
-              leftWingRefs.current[idx] = el
-            }}
-            position={[-0.36, 0.04, 0]}
-          >
-            <boxGeometry args={[0.68, 0.035, 0.22]} />
-            <meshStandardMaterial color={featherColor} roughness={0.65} />
-          </mesh>
-          <mesh
-            ref={(el) => {
-              rightWingRefs.current[idx] = el
-            }}
-            position={[0.36, 0.04, 0]}
-          >
-            <boxGeometry args={[0.68, 0.035, 0.22]} />
-            <meshStandardMaterial color={featherColor} roughness={0.65} />
+          <mesh position={[-2.4, -0.4, -0.3]}>
+            <dodecahedronGeometry args={[2.1, 0]} />
+            <meshStandardMaterial color={cloudColor} roughness={0.95} />
           </mesh>
         </group>
       ))}
@@ -327,7 +256,7 @@ export function WorldEnvironment({
 
   const skyUniforms = useMemo(
     () => ({
-      uTop: { value: new THREE.Color(preset.skyTop) },
+      uZenith: { value: new THREE.Color(preset.skyZenith) },
       uMid: { value: new THREE.Color(preset.skyMid) },
       uHorizon: { value: new THREE.Color(preset.skyHorizon) },
     }),
@@ -344,14 +273,21 @@ export function WorldEnvironment({
     []
   )
 
-  // Keep uniforms reactive when switching Time of Day
-  skyUniforms.uTop.value.set(preset.skyTop)
+  const atmoUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color(preset.atmoColor) },
+    }),
+    []
+  )
+
+  skyUniforms.uZenith.value.set(preset.skyZenith)
   skyUniforms.uMid.value.set(preset.skyMid)
   skyUniforms.uHorizon.value.set(preset.skyHorizon)
 
   waterUniforms.uShallow.value.set(preset.waterShallow)
   waterUniforms.uDeep.value.set(preset.waterDeep)
   waterUniforms.uSunColor.value.set(preset.sunColor)
+  atmoUniforms.uColor.value.set(preset.atmoColor)
 
   useFrame(({ clock }) => {
     waterUniforms.uTime.value = lowPower ? 0 : clock.getElapsedTime()
@@ -360,27 +296,29 @@ export function WorldEnvironment({
   return (
     <>
       <color attach="background" args={[preset.fogColor]} />
-      <fog attach="fog" args={[preset.fogColor, 180, 520]} />
+      <fog attach="fog" args={[preset.fogColor, 175, 420]} />
 
       <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
       <directionalLight
-        position={[preset.sunPos[0] * 1.8, preset.sunPos[1] * 1.9, preset.sunPos[2] * 1.8]}
+        position={[preset.sunPos[0] * 1.1, preset.sunPos[1] * 1.1, preset.sunPos[2] * 1.1]}
         intensity={preset.sunIntensity}
         color={preset.sunColor}
         castShadow={!lowPower}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
-        shadow-camera-left={-135}
-        shadow-camera-right={135}
-        shadow-camera-top={135}
-        shadow-camera-bottom={-135}
-        shadow-camera-near={5}
+        shadow-camera-left={-75}
+        shadow-camera-right={75}
+        shadow-camera-top={75}
+        shadow-camera-bottom={-75}
+        shadow-camera-near={20}
         shadow-camera-far={340}
       />
+      {/* Gentle opposite fill light so equatorial/southern hemispheres never go pitch black */}
+      <directionalLight position={[-preset.sunPos[0] * 0.8, -preset.sunPos[1] * 0.8, -preset.sunPos[2] * 0.8]} intensity={0.65} color="#7dd3fc" />
 
-      {/* Gradient Sky Dome */}
+      {/* 360° Atmospheric / Space Dome */}
       <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[620, 28, 18]} />
+        <sphereGeometry args={[460, 32, 22]} />
         <shaderMaterial
           vertexShader={SKY_VERT}
           fragmentShader={SKY_FRAG}
@@ -391,12 +329,12 @@ export function WorldEnvironment({
       </mesh>
 
       {/* Sun / Moon Disc + Additive Halo */}
-      <group position={[preset.sunPos[0] * 6.5, preset.sunPos[1] * 5.8, preset.sunPos[2] * 6.5]}>
+      <group position={[preset.sunPos[0] * 2.1, preset.sunPos[1] * 2.1, preset.sunPos[2] * 2.1]}>
         <mesh>
-          <sphereGeometry args={[13.5, 20, 20]} />
+          <sphereGeometry args={[12, 20, 20]} />
           <meshBasicMaterial color={preset.sunDiscColor} />
         </mesh>
-        <sprite scale={[92, 92, 1]}>
+        <sprite scale={[78, 78, 1]}>
           <spriteMaterial
             map={sunHaloTex}
             color={preset.sunColor}
@@ -408,43 +346,42 @@ export function WorldEnvironment({
         </sprite>
       </group>
 
-      <DriftingClouds timeOfDay={timeOfDay} />
-      <DistantArchipelago timeOfDay={timeOfDay} />
-      {!lowPower && <SoaringSeagulls timeOfDay={timeOfDay} />}
-
-      {/* Animated Coastal Ocean */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.78, 0]}>
-        <planeGeometry args={[1200, 1200, lowPower ? 16 : 72, lowPower ? 16 : 72]} />
+      {/* Spherical Ocean Shell */}
+      <mesh>
+        <sphereGeometry args={[OCEAN_RADIUS, lowPower ? 36 : 80, lowPower ? 24 : 56]} />
         <shaderMaterial
-          vertexShader={WATER_VERT}
-          fragmentShader={WATER_FRAG}
+          vertexShader={SPHERICAL_OCEAN_VERT}
+          fragmentShader={SPHERICAL_OCEAN_FRAG}
           uniforms={waterUniforms}
           transparent
         />
       </mesh>
 
-      {/* Warm sunlit floating motes */}
+      {/* Atmospheric Fresnel Halo Shell Around Planet */}
+      <mesh>
+        <sphereGeometry args={[61.4, 48, 32]} />
+        <shaderMaterial
+          vertexShader={ATMO_VERT}
+          fragmentShader={ATMO_FRAG}
+          uniforms={atmoUniforms}
+          transparent
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          side={THREE.BackSide}
+        />
+      </mesh>
+
+      <OrbitingPlanetClouds timeOfDay={timeOfDay} />
+
+      {/* Starlight / Fireflies Surrounding the Small Planet */}
       {!lowPower && (
         <Sparkles
-          count={120}
-          scale={[260, 14, 260]}
-          size={2.1}
-          speed={0.25}
-          opacity={timeOfDay === 'twilight' ? 0.55 : 0.35}
-          color={timeOfDay === 'twilight' ? '#f5d096' : '#fff5db'}
-        />
-      )}
-
-      {/* Glowing Amber Fireflies Over the Meadow at Twilight */}
-      {!lowPower && timeOfDay === 'twilight' && (
-        <Sparkles
-          count={150}
-          position={[0, 1.5, 0]}
-          scale={[260, 3.0, 260]}
-          size={3.4}
-          speed={0.45}
-          opacity={0.85}
-          color="#fde047"
+          count={220}
+          scale={[175, 175, 175]}
+          size={2.2}
+          speed={0.22}
+          opacity={timeOfDay === 'twilight' ? 0.85 : 0.4}
+          color={timeOfDay === 'twilight' ? '#fde68a' : '#fff5db'}
         />
       )}
     </>

@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
-import { Physics } from '@react-three/rapier'
+import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
-import type { CameraMode, TimeOfDay } from '../data/worldData'
+import type { CameraMode, CarModelId, TimeOfDay } from '../data/worldData'
 import { GrassField } from '../world/GrassField'
 import { InteractiveProps } from '../world/InteractiveProps'
 import { IslandTerrain } from '../world/IslandTerrain'
@@ -18,16 +18,18 @@ interface WorldSceneProps {
   paused: boolean
   timeOfDay: TimeOfDay
   cameraMode: CameraMode
+  carModel: CarModelId
   resetPropsKey: number
   activeZoneId: string | null
   foundSecrets: string[]
-  touchInputRef: React.MutableRefObject<TouchVector>
-  boostRef: React.MutableRefObject<boolean>
-  hopTriggerRef: React.MutableRefObject<boolean>
-  telemetryRef: React.MutableRefObject<RoverTelemetry>
+  touchInputRef: MutableRefObject<TouchVector>
+  boostRef: MutableRefObject<boolean>
+  hopTriggerRef: MutableRefObject<boolean>
+  telemetryRef: MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
   onSelectZone: (zoneId: string) => void
   onCycleCameraMode: () => void
+  onCycleCarModel: () => void
   onSecretFound: (id: string, title: string) => void
 }
 
@@ -38,6 +40,7 @@ export function WorldScene({
   paused,
   timeOfDay,
   cameraMode,
+  carModel,
   resetPropsKey,
   activeZoneId,
   foundSecrets,
@@ -48,6 +51,7 @@ export function WorldScene({
   onZoneChange,
   onSelectZone,
   onCycleCameraMode,
+  onCycleCarModel,
   onSecretFound,
 }: WorldSceneProps) {
   return (
@@ -59,34 +63,33 @@ export function WorldScene({
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
       }}
-      camera={{ position: [0, 9, 17], fov: 46, near: 0.3, far: 900 }}
+      camera={{ position: [0, 68, 16], fov: 48, near: 0.3, far: 900 }}
       className="w-full h-full"
     >
       <WorldEnvironment timeOfDay={timeOfDay} lowPower={lowPower} />
-
-      <Physics gravity={[0, -22, 0]}>
-        <IslandTerrain timeOfDay={timeOfDay} />
-        <InteractiveProps
-          resetKey={resetPropsKey}
-          foundSecrets={foundSecrets}
-          onSecretFound={onSecretFound}
-        />
-        <PlayerRover
-          teleportTarget={teleportTarget}
-          onTeleportComplete={onTeleportComplete}
-          paused={paused}
-          lowPower={lowPower}
-          timeOfDay={timeOfDay}
-          cameraMode={cameraMode}
-          touchInputRef={touchInputRef}
-          boostRef={boostRef}
-          hopTriggerRef={hopTriggerRef}
-          telemetryRef={telemetryRef}
-          onZoneChange={onZoneChange}
-          onCycleCameraMode={onCycleCameraMode}
-          onSecretFound={onSecretFound}
-        />
-      </Physics>
+      <IslandTerrain timeOfDay={timeOfDay} />
+      <InteractiveProps
+        resetKey={resetPropsKey}
+        telemetryRef={telemetryRef}
+        foundSecrets={foundSecrets}
+        onSecretFound={onSecretFound}
+      />
+      <PlayerRover
+        paused={paused}
+        timeOfDay={timeOfDay}
+        cameraMode={cameraMode}
+        carModel={carModel}
+        teleportTarget={teleportTarget}
+        onTeleportComplete={onTeleportComplete}
+        touchInputRef={touchInputRef}
+        boostRef={boostRef}
+        hopTriggerRef={hopTriggerRef}
+        telemetryRef={telemetryRef}
+        onZoneChange={onZoneChange}
+        onCycleCameraMode={onCycleCameraMode}
+        onCycleCarModel={onCycleCarModel}
+        onSecretFound={onSecretFound}
+      />
 
       <GrassField timeOfDay={timeOfDay} lowPower={lowPower} telemetryRef={telemetryRef} />
       <TireTracks lowPower={lowPower} telemetryRef={telemetryRef} />

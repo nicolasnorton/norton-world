@@ -1,6 +1,7 @@
-import { ArrowUpRight, CheckCircle2, X } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, MessageCircle, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ALLOWED_PROJECTS, ZONES } from '../data/worldData'
+import { getWhatsAppUrl } from '../lib/whatsappLink'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
 
 interface ZoneDrawerProps {
@@ -141,9 +142,19 @@ export function ZoneDrawer({ zoneId, onClose, onOpenHtmlFallback }: ZoneDrawerPr
         </div>
       )}
 
-      {/* Contact Dock GHL-backed form */}
+      {/* Contact Dock GHL-backed form + Instant WhatsApp */}
       {zone.id === 'dock' && (
         <div className="mt-3.5 pt-3.5 border-t border-white/10">
+          <a
+            href={getWhatsAppUrl('Hi Nicolás, I explored norton-world and want to discuss a project.')}
+            target="_blank"
+            rel="noreferrer"
+            className="mb-3 w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-xs shadow-lg shadow-emerald-500/20 transition-colors"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span>Instant Chat on WhatsApp</span>
+          </a>
+
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <span className="text-[11px] text-slate-300">
               $50/hour flat rate {mockMode ? '• Demo Mock Mode' : ''}

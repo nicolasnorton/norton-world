@@ -1,9 +1,10 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import * as THREE from 'three'
 import { ALLOWED_PROJECTS, ZONES, type ProjectItem, type TimeOfDay } from '../data/worldData'
 import type { RoverTelemetry } from './PlayerRover'
+import { facingQuaternion, surfacePosition } from './planetMath'
 
 const ZONE_COLOR_MAP = new Map(ZONES.map((z) => [z.id, z.color]))
 
@@ -18,10 +19,17 @@ function ProjectBillboard({
   lowPower: boolean
   timeOfDay: TimeOfDay
 }) {
+  const billboardPos = useMemo(() => surfacePosition(project.billboardDir, 0), [project.billboardDir])
+  const billboardQuat = useMemo(
+    () => facingQuaternion(project.billboardDir, project.billboardTargetDir),
+    [project.billboardDir, project.billboardTargetDir]
+  )
+
   const [isNear, setIsNear] = useState(() => {
-    const dx = telemetryRef.current.x - project.billboardPosition[0]
-    const dz = telemetryRef.current.z - project.billboardPosition[2]
-    return Math.hypot(dx, dz) < 88
+    const dx = telemetryRef.current.x - billboardPos.x
+    const dy = telemetryRef.current.y - billboardPos.y
+    const dz = telemetryRef.current.z - billboardPos.z
+    return Math.hypot(dx, dy, dz) < 88
   })
   const [interactive, setInteractive] = useState(false)
   const [manualLive, setManualLive] = useState(false)
@@ -63,8 +71,9 @@ function ProjectBillboard({
     checkTimerRef.current = 0
 
     const dist = Math.hypot(
-      telemetryRef.current.x - project.billboardPosition[0],
-      telemetryRef.current.z - project.billboardPosition[2]
+      telemetryRef.current.x - billboardPos.x,
+      telemetryRef.current.y - billboardPos.y,
+      telemetryRef.current.z - billboardPos.z
     )
     const shouldBeNear = dist < 88
     if (shouldBeNear !== isNear) {
@@ -83,7 +92,7 @@ function ProjectBillboard({
   const showLiveIframe = isNear && project.iframeAllowed && (!lowPower || manualLive)
 
   return (
-    <group position={project.billboardPosition} rotation={[0, project.billboardRotationY, 0]}>
+    <group position={billboardPos} quaternion={billboardQuat}>
       {/* Concrete Footing Pads */}
       {[-3.1, 3.1].map((px, idx) => (
         <group key={`pillar-${idx}`} position={[px, 0, 0]}>

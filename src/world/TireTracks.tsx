@@ -1,89 +1,112 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
 import type { RoverTelemetry } from './PlayerRover'
-
-const TRACK_COUNT = 180
+import { PLANET_RADIUS, facingQuaternion } from './planetMath'
 
 interface TrackMark {
-  x: number
-  z: number
-  yaw: number
-  age: number
-  maxAge: number
+  pos: THREE.Vector3
+  quat: THREE.Quaternion
+  born: number
 }
+
+const MAX_MARKS = 120
 
 export function TireTracks({
   lowPower,
   telemetryRef,
 }: {
   lowPower: boolean
-  telemetryRef: React.MutableRefObject<RoverTelemetry>
+  telemetryRef: MutableRefObject<RoverTelemetry>
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
-  const marks = useRef<TrackMark[]>(
-    Array.from({ length: TRACK_COUNT }, () => ({
-      x: 0,
-      z: 0,
-      yaw: 0,
-      age: 999,
-      maxAge: 14,
-    }))
+  const marksRef = useRef<TrackMark[]>([])
+  const lastStampPosRef = useRef(new THREE.Vector3())
+  const hasStampRef = useRef(false)
+
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const flatRot = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), [])
+  const tmpUp = useMemo(() => new THREE.Vector3(), [])
+  const tmpFwd = useMemo(() => new THREE.Vector3(), [])
+  const tmpRight = useMemo(() => new THREE.Vector3(), [])
+  const tmpCenter = useMemo(() => new THREE.Vector3(), [])
+
+  const mat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#2c3024',
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+      }),
+    []
   )
-  const cursor = useRef(0)
-  const lastStampPos = useRef(new THREE.Vector2(0, 4.5))
-  const dummy = useRef(new THREE.Object3D())
 
-  useFrame((_, delta) => {
-    if (lowPower || !meshRef.current) return
-    const dt = Math.min(delta, 0.05)
+  useEffect(() => () => mat.dispose(), [mat])
+
+  useFrame((state) => {
+    const mesh = meshRef.current
+    if (!mesh || lowPower) return
+
     const t = telemetryRef.current
+    const now = state.clock.elapsedTime
+    tmpUp.set(t.upX ?? 0, t.upY ?? 1, t.upZ ?? 0)
+    if (tmpUp.lengthSq() < 1e-6) tmpUp.set(t.x, t.y, t.z)
+    tmpUp.normalize()
 
-    const moved = Math.hypot(t.x - lastStampPos.current.x, t.z - lastStampPos.current.y)
-    // Stamp left + right rear wheel marks every ~0.55 units while grounded and moving
-    if (t.speed > 1.2 && t.y < 1.5 && moved >= 0.55) {
-      lastStampPos.current.set(t.x, t.z)
-      const rightX = Math.cos(t.yaw) * 0.78
-      const rightZ = -Math.sin(t.yaw) * 0.78
-      const backX = -Math.sin(t.yaw) * 0.68
-      const backZ = -Math.cos(t.yaw) * 0.68
+    tmpFwd.set(t.fwdX ?? 0, t.fwdY ?? 0, t.fwdZ ?? -1)
+    tmpFwd.addScaledVector(tmpUp, -tmpFwd.dot(tmpUp))
+    if (tmpFwd.lengthSq() < 1e-6) tmpFwd.set(0, 0, -1)
+    tmpFwd.normalize()
 
-      for (const side of [-1, 1]) {
-        const idx = cursor.current % TRACK_COUNT
-        cursor.current += 1
-        const m = marks.current[idx]
-        m.x = t.x + backX + rightX * side
-        m.z = t.z + backZ + rightZ * side
-        m.yaw = t.yaw
-        m.age = 0
-        m.maxAge = 14
+    tmpRight.crossVectors(tmpUp, tmpFwd).normalize()
+    tmpCenter.set(t.x, t.y, t.z)
+
+    const currentRadius = tmpCenter.length()
+    const altitude = currentRadius - PLANET_RADIUS
+
+    const movedEnough = !hasStampRef.current || tmpCenter.distanceTo(lastStampPosRef.current) > 0.72
+    if (t.speed > 1.2 && Math.abs(altitude) < 0.35 && movedEnough) {
+      lastStampPosRef.current.copy(tmpCenter)
+      hasStampRef.current = true
+      const baseQuat = facingQuaternion(tmpUp, tmpFwd).multiply(flatRot)
+      const surfaceBase = tmpUp.clone().multiplyScalar(PLANET_RADIUS + Math.max(-0.2, altitude) + 0.055)
+
+      for (const side of [-0.72, 0.72]) {
+        marksRef.current.push({
+          pos: surfaceBase.clone().addScaledVector(tmpRight, side),
+          quat: baseQuat.clone(),
+          born: now,
+        })
+      }
+      if (marksRef.current.length > MAX_MARKS) {
+        marksRef.current.splice(0, marksRef.current.length - MAX_MARKS)
       }
     }
 
-    for (let i = 0; i < TRACK_COUNT; i++) {
-      const m = marks.current[i]
-      if (m.age < m.maxAge) {
-        m.age += dt
-        const fade = Math.max(0.01, 1 - m.age / m.maxAge)
-        dummy.current.position.set(m.x, 0.044, m.z)
-        dummy.current.rotation.set(-Math.PI / 2, 0, m.yaw)
-        dummy.current.scale.set(0.32 * fade, 0.52, 1)
-      } else {
-        dummy.current.position.set(0, -30, 0)
-        dummy.current.scale.set(0.001, 0.001, 1)
-      }
-      dummy.current.updateMatrix()
-      meshRef.current.setMatrixAt(i, dummy.current.matrix)
+    const marks = marksRef.current
+    let activeCount = 0
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i]
+      const age = now - m.born
+      if (age > 9) continue
+      const fade = Math.max(0.05, 1 - age / 9)
+      dummy.position.copy(m.pos)
+      dummy.quaternion.copy(m.quat)
+      dummy.scale.set(fade, fade, 1)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(activeCount, dummy.matrix)
+      activeCount++
     }
-    meshRef.current.instanceMatrix.needsUpdate = true
+    mesh.count = activeCount
+    mesh.instanceMatrix.needsUpdate = true
   })
 
   if (lowPower) return null
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, TRACK_COUNT]} frustumCulled={false}>
-      <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial color="#3b2f22" transparent opacity={0.42} depthWrite={false} />
+    <instancedMesh ref={meshRef} args={[undefined, mat, MAX_MARKS]} frustumCulled={false}>
+      <planeGeometry args={[0.28, 0.56]} />
     </instancedMesh>
   )
 }

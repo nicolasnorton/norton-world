@@ -1,6 +1,7 @@
-import { AlertCircle, ArrowUpRight, Compass, Expand, Gamepad2, Globe, Sparkles, X } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, Compass, Expand, Gamepad2, Globe, MessageCircle, Sparkles, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ALLOWED_PROJECTS, ZONES, type ProjectItem } from '../data/worldData'
+import { getWhatsAppUrl } from '../lib/whatsappLink'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
 
 const LazyHtmlLandingCanvas = lazy(() =>
@@ -214,8 +215,17 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#e7a95b] text-[#070b10] font-semibold text-sm cursor-pointer hover:brightness-105 shadow-xl shadow-[#e7a95b]/25 transition-all"
               >
                 <Gamepad2 className="w-4 h-4" aria-hidden="true" />
-                <span>Drive the 3D Archipelago</span>
+                <span>Drive the 3D Planet</span>
               </button>
+              <a
+                href={getWhatsAppUrl('Hi Nicolás, I saw your portfolio and would like to chat about a project.')}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>WhatsApp Instant Chat</span>
+              </a>
               <a
                 href="#html-work"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full world-glass hover:border-[#e7a95b]/55 text-sm font-medium text-white transition-colors"
@@ -447,9 +457,18 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               through the same GoHighLevel-backed endpoint as the 3D Contact Dock.{' '}
               {mockMode ? '(Demo Mock Mode active.)' : ''}
             </p>
-            <div className="rounded-2xl world-glass p-4 text-xs text-[#9eb0c2] space-y-1.5">
+            <div className="rounded-2xl world-glass p-4 text-xs text-[#9eb0c2] space-y-2.5">
               <div className="font-medium text-white">Direct collaboration terms</div>
               <p>Clear hourly scope, real staging previews before handoff, and zero invented guarantees.</p>
+              <a
+                href={getWhatsAppUrl('Hi Nicolás, I want to start a project with you.')}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-xs transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Chat on WhatsApp</span>
+              </a>
             </div>
           </div>
 

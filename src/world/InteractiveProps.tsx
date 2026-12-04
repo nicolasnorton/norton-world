@@ -1,8 +1,9 @@
 import { useFrame } from '@react-three/fiber'
-import { RigidBody, type RapierRigidBody } from '@react-three/rapier'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import * as THREE from 'three'
-import { createBeachBallTexture, createWoodPlankTexture } from './proceduralTextures'
+import type { RoverTelemetry } from './PlayerRover'
+import { PLANET_RADIUS, latLonToDir, surfacePosition, surfaceQuaternion } from './planetMath'
+import { createBeachBallTexture } from './proceduralTextures'
 
 function createLetterTexture(letter: string, bg: string, fg: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -26,32 +27,150 @@ function createLetterTexture(letter: string, bg: string, fg: string): THREE.Canv
   return tex
 }
 
-function LetterBlock({
+function RadialLetterBlock({
   letter,
-  position,
+  dir,
   bg,
   fg,
+  telemetryRef,
 }: {
   letter: string
-  position: [number, number, number]
+  dir: THREE.Vector3
   bg: string
   fg: string
+  telemetryRef: MutableRefObject<RoverTelemetry>
 }) {
+  const groupRef = useRef<THREE.Group>(null)
   const tex = useMemo(() => createLetterTexture(letter, bg, fg), [letter, bg, fg])
   useEffect(() => () => tex.dispose(), [tex])
 
+  const stateRef = useRef({
+    dir: dir.clone().normalize(),
+    vel: new THREE.Vector3(),
+    alt: 0.62,
+    vRad: 0,
+  })
+
+  useFrame((_, delta) => {
+    const st = stateRef.current
+    const dt = Math.min(delta, 0.05)
+    const rov = new THREE.Vector3(telemetryRef.current.x, telemetryRef.current.y, telemetryRef.current.z)
+    const blockPos = st.dir.clone().multiplyScalar(PLANET_RADIUS + st.alt)
+
+    const deltaVec = blockPos.clone().sub(rov)
+    const dist = deltaVec.length()
+    if (dist < 1.85 && dist > 0.001) {
+      const pushDir = deltaVec.addScaledVector(st.dir, -deltaVec.dot(st.dir))
+      if (pushDir.lengthSq() > 1e-6) {
+        pushDir.normalize()
+        st.vel.addScaledVector(pushDir, 8.5 + telemetryRef.current.speed * 0.55)
+        st.vRad = Math.max(st.vRad, 3.2)
+      }
+    }
+
+    if (st.vel.lengthSq() > 0.001 || st.alt > 0.62 || st.vRad > 0) {
+      st.dir.addScaledVector(st.vel, dt / PLANET_RADIUS).normalize()
+      st.vel.addScaledVector(st.dir, -st.vel.dot(st.dir))
+      st.vel.multiplyScalar(Math.exp(-3.4 * dt))
+      st.vRad -= 20 * dt
+      st.alt += st.vRad * dt
+      if (st.alt <= 0.62) {
+        st.alt = 0.62
+        if (st.vRad < -1.5) st.vRad = -st.vRad * 0.35
+        else st.vRad = 0
+      }
+    }
+
+    if (groupRef.current) {
+      groupRef.current.position.copy(st.dir).multiplyScalar(PLANET_RADIUS + st.alt)
+      groupRef.current.quaternion.copy(surfaceQuaternion(st.dir, 0))
+    }
+  })
+
   return (
-    <RigidBody position={position} colliders="cuboid" mass={0.65} restitution={0.35} friction={0.6}>
+    <group ref={groupRef} position={surfacePosition(dir, 0.62)} quaternion={surfaceQuaternion(dir, 0)}>
       <mesh castShadow receiveShadow>
         <boxGeometry args={[1.18, 1.18, 1.18]} />
         <meshStandardMaterial map={tex} roughness={0.45} />
       </mesh>
-    </RigidBody>
+    </group>
   )
 }
 
-function StuntRingEasterEgg({ cleared }: { cleared: boolean }) {
+function RadialBeachBall({
+  initialDir,
+  goalDir,
+  telemetryRef,
+  goalScored,
+  onGoal,
+}: {
+  initialDir: THREE.Vector3
+  goalDir: THREE.Vector3
+  telemetryRef: MutableRefObject<RoverTelemetry>
+  goalScored: boolean
+  onGoal: () => void
+}) {
+  const meshRef = useRef<THREE.Mesh>(null)
+  const tex = useMemo(() => createBeachBallTexture(), [])
+  useEffect(() => () => tex.dispose(), [tex])
+
+  const stRef = useRef({
+    dir: initialDir.clone().normalize(),
+    vel: new THREE.Vector3(),
+    alt: 0.72,
+    vRad: 0,
+  })
+
+  useFrame((_, delta) => {
+    const st = stRef.current
+    const dt = Math.min(delta, 0.05)
+    const rov = new THREE.Vector3(telemetryRef.current.x, telemetryRef.current.y, telemetryRef.current.z)
+    const pos = st.dir.clone().multiplyScalar(PLANET_RADIUS + st.alt)
+    const deltaVec = pos.clone().sub(rov)
+    const dist = deltaVec.length()
+    if (dist < 1.95 && dist > 0.001) {
+      const pushDir = deltaVec.addScaledVector(st.dir, -deltaVec.dot(st.dir))
+      if (pushDir.lengthSq() > 1e-6) {
+        pushDir.normalize()
+        st.vel.addScaledVector(pushDir, 11.5 + telemetryRef.current.speed * 0.7)
+        st.vRad = Math.max(st.vRad, 5.2)
+      }
+    }
+    if (st.vel.lengthSq() > 0.001 || st.alt > 0.72 || st.vRad > 0) {
+      st.dir.addScaledVector(st.vel, dt / PLANET_RADIUS).normalize()
+      st.vel.addScaledVector(st.dir, -st.vel.dot(st.dir))
+      st.vel.multiplyScalar(Math.exp(-1.6 * dt))
+      st.vRad -= 18 * dt
+      st.alt += st.vRad * dt
+      if (st.alt <= 0.72) {
+        st.alt = 0.72
+        if (st.vRad < -1.2) st.vRad = -st.vRad * 0.65
+        else st.vRad = 0
+      }
+    }
+    if (!goalScored && st.dir.angleTo(goalDir) * PLANET_RADIUS < 2.6) {
+      onGoal()
+    }
+    if (meshRef.current) {
+      meshRef.current.position.copy(st.dir).multiplyScalar(PLANET_RADIUS + st.alt)
+      meshRef.current.rotation.x += st.vel.length() * dt * 0.9
+      meshRef.current.rotation.z += st.vel.length() * dt * 0.5
+    }
+  })
+
+  return (
+    <mesh ref={meshRef} position={surfacePosition(initialDir, 0.72)} castShadow receiveShadow>
+      <sphereGeometry args={[0.72, 20, 20]} />
+      <meshStandardMaterial map={tex} roughness={0.28} />
+    </mesh>
+  )
+}
+
+function RadialStuntRing({ dir, cleared }: { dir: THREE.Vector3; cleared: boolean }) {
   const ringRef = useRef<THREE.Mesh>(null)
+  const pos = useMemo(() => surfacePosition(dir, 0), [dir])
+  const quat = useMemo(() => surfaceQuaternion(dir, 0.5), [dir])
+
   useFrame(({ clock }, delta) => {
     if (!ringRef.current) return
     ringRef.current.rotation.z += delta * (cleared ? 2.2 : 0.9)
@@ -59,7 +178,7 @@ function StuntRingEasterEgg({ cleared }: { cleared: boolean }) {
   })
 
   return (
-    <group position={[13.4, 0, 9.6]} rotation={[0, -0.65, 0]}>
+    <group position={pos} quaternion={quat}>
       <mesh ref={ringRef} position={[0, 2.8, 0]}>
         <torusGeometry args={[1.65, 0.12, 12, 32]} />
         <meshStandardMaterial
@@ -74,177 +193,92 @@ function StuntRingEasterEgg({ cleared }: { cleared: boolean }) {
   )
 }
 
-function PierEspressoEasterEgg({ found }: { found: boolean }) {
-  const mugGroupRef = useRef<THREE.Group>(null)
-  const steam1Ref = useRef<THREE.Mesh>(null)
-  const steam2Ref = useRef<THREE.Mesh>(null)
+function SouthPoleEspressoEasterEgg({ dir, found }: { dir: THREE.Vector3; found: boolean }) {
+  const mugRef = useRef<THREE.Group>(null)
+  const pos = useMemo(() => surfacePosition(dir, 0), [dir])
+  const quat = useMemo(() => surfaceQuaternion(dir, 0), [dir])
 
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
-    if (mugGroupRef.current) {
-      mugGroupRef.current.rotation.y = t * 0.8
+    if (mugRef.current) {
+      mugRef.current.rotation.y = clock.getElapsedTime() * 0.85
     }
-    ;[steam1Ref.current, steam2Ref.current].forEach((s, idx) => {
-      if (!s) return
-      const phase = (t * 0.7 + idx * 0.5) % 1
-      s.position.y = 1.08 + phase * 0.55
-      s.position.x = Math.sin(t * 2 + idx) * 0.08
-      s.scale.setScalar(0.6 + phase * 0.7)
-      const mat = s.material as THREE.MeshBasicMaterial
-      mat.opacity = (1 - phase) * 0.55
-    })
   })
 
   return (
-    <group position={[0, 0.15, 110.5]}>
-      {/* Brass Trophy Pedestal */}
-      <mesh castShadow receiveShadow position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[0.42, 0.5, 0.7, 14]} />
+    <group position={pos} quaternion={quat}>
+      <mesh castShadow receiveShadow position={[0, 0.45, 0]}>
+        <cylinderGeometry args={[0.48, 0.56, 0.9, 14]} />
         <meshStandardMaterial
           color={found ? '#34d399' : '#1e293b'}
           emissive={found ? '#10b981' : '#f59e0b'}
-          emissiveIntensity={found ? 0.85 : 0.25}
+          emissiveIntensity={found ? 0.95 : 0.3}
           roughness={0.45}
         />
       </mesh>
-      {/* Floating Ceramic Espresso Mug + Rising Steam */}
-      <group ref={mugGroupRef} position={[0, 0.78, 0]}>
+      <group ref={mugRef} position={[0, 1.05, 0]}>
         <mesh castShadow position={[0, 0.18, 0]}>
-          <cylinderGeometry args={[0.24, 0.19, 0.34, 14]} />
+          <cylinderGeometry args={[0.26, 0.2, 0.36, 14]} />
           <meshStandardMaterial color="#fffbeb" roughness={0.25} />
         </mesh>
-        <mesh position={[0.22, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[0.1, 0.03, 8, 14, Math.PI]} />
+        <mesh position={[0.24, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[0.11, 0.032, 8, 14, Math.PI]} />
           <meshStandardMaterial color="#fbbf24" metalness={0.6} roughness={0.3} />
         </mesh>
-        <mesh position={[0, 0.34, 0]}>
-          <cylinderGeometry args={[0.21, 0.21, 0.03, 14]} />
-          <meshStandardMaterial color="#451a03" roughness={0.2} />
-        </mesh>
       </group>
-      <mesh ref={steam1Ref} position={[0, 1.12, 0]}>
-        <sphereGeometry args={[0.07, 8, 8]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.5} depthWrite={false} />
-      </mesh>
-      <mesh ref={steam2Ref} position={[0.04, 1.25, 0]}>
-        <sphereGeometry args={[0.06, 8, 8]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.4} depthWrite={false} />
-      </mesh>
     </group>
   )
 }
 
 export function InteractiveProps({
   resetKey,
+  telemetryRef,
   foundSecrets = [],
   onSecretFound,
 }: {
   resetKey: number
+  telemetryRef: MutableRefObject<RoverTelemetry>
   foundSecrets?: string[]
   onSecretFound?: (id: string, title: string) => void
 }) {
   const letters = ['N', 'O', 'R', 'T', 'O', 'N']
-  const crateTex = useMemo(() => createWoodPlankTexture(), [])
-  const beachBallTex = useMemo(() => createBeachBallTexture(), [])
-  const beachBallRef = useRef<RapierRigidBody>(null)
-  const goalTriggeredRef = useRef(false)
 
-  useEffect(() => {
-    goalTriggeredRef.current = foundSecrets.includes('beach-goal')
-  }, [foundSecrets])
+  const letterDirs = useMemo(() => {
+    return letters.map((_, idx) => {
+      const offsetX = -3.75 + idx * 1.5
+      const offsetZ = -2.8
+      return new THREE.Vector3(offsetX, PLANET_RADIUS, offsetZ).normalize()
+    })
+  }, [])
 
-  useEffect(() => {
-    return () => {
-      crateTex.dispose()
-      beachBallTex.dispose()
-    }
-  }, [crateTex, beachBallTex])
-
-  useFrame(() => {
-    if (goalTriggeredRef.current || !beachBallRef.current || !onSecretFound) return
-    const pos = beachBallRef.current.translation()
-    if (Math.hypot(pos.x - 19, pos.z - 14) < 2.2) {
-      goalTriggeredRef.current = true
-      onSecretFound('beach-goal', 'Beach Ball Goal!')
-    }
-  })
-
+  const ballDir = useMemo(() => new THREE.Vector3(4.8, PLANET_RADIUS, 3.2).normalize(), [])
+  const goalDir = useMemo(() => latLonToDir(74, 18), [])
+  const stuntDir = useMemo(() => latLonToDir(76, 48), [])
+  const espressoDir = useMemo(() => latLonToDir(43.5, 90), [])
   const goalScored = foundSecrets.includes('beach-goal')
 
   return (
     <group key={resetKey}>
-      {/* Giant Knockable N O R T O N Letter Blocks in the Courtyard */}
       {letters.map((ch, idx) => (
-        <LetterBlock
+        <RadialLetterBlock
           key={`letter-${idx}`}
           letter={ch}
-          position={[-3.75 + idx * 1.5, 0.72, -3.2]}
+          dir={letterDirs[idx]}
           bg={idx % 2 === 0 ? '#e7a95b' : '#1e293b'}
           fg={idx % 2 === 0 ? '#0e1418' : '#f8fafc'}
+          telemetryRef={telemetryRef}
         />
       ))}
 
-      {/* Stackable Wooden Crates near CRM Workshop */}
-      {[
-        [40, 0.55, -36],
-        [41.1, 0.55, -36],
-        [40.55, 1.5, -36],
-        [52, 0.55, -35],
-      ].map((pos, idx) => (
-        <RigidBody
-          key={`crate-${idx}`}
-          position={pos as [number, number, number]}
-          colliders="cuboid"
-          mass={0.5}
-          restitution={0.3}
-        >
-          <mesh castShadow receiveShadow>
-            <boxGeometry args={[0.92, 0.92, 0.92]} />
-            <meshStandardMaterial map={crateTex} color="#e6c49f" roughness={0.82} />
-          </mesh>
-        </RigidBody>
-      ))}
+      <RadialBeachBall
+        initialDir={ballDir}
+        goalDir={goalDir}
+        telemetryRef={telemetryRef}
+        goalScored={goalScored}
+        onGoal={() => onSecretFound?.('beach-goal', 'Beach Ball Goal!')}
+      />
 
-      {/* Knockable Traffic Cones with Reflective Collar Stripes near Lead Gen */}
-      {[
-        [-40.0, 0.45, -36.0],
-        [-38.8, 0.45, -37.2],
-        [-41.2, 0.45, -37.4],
-      ].map((pos, idx) => (
-        <RigidBody
-          key={`cone-${idx}`}
-          position={pos as [number, number, number]}
-          colliders="hull"
-          mass={0.22}
-          restitution={0.4}
-        >
-          <group>
-            <mesh castShadow position={[0, -0.22, 0]}>
-              <boxGeometry args={[0.62, 0.08, 0.62]} />
-              <meshStandardMaterial color="#f97316" />
-            </mesh>
-            <mesh castShadow position={[0, 0.14, 0]}>
-              <coneGeometry args={[0.24, 0.72, 10]} />
-              <meshStandardMaterial color="#f97316" roughness={0.45} />
-            </mesh>
-            <mesh position={[0, 0.16, 0]}>
-              <cylinderGeometry args={[0.145, 0.185, 0.14, 10]} />
-              <meshStandardMaterial color="#f8fafc" emissive="#e2e8f0" emissiveIntensity={0.25} roughness={0.3} />
-            </mesh>
-          </group>
-        </RigidBody>
-      ))}
-
-      {/* Striped Coastal Studio Beach Ball in the Courtyard */}
-      <RigidBody ref={beachBallRef} position={[5.2, 0.9, 3.8]} colliders="ball" mass={0.32} restitution={0.76}>
-        <mesh castShadow receiveShadow>
-          <sphereGeometry args={[0.72, 22, 22]} />
-          <meshStandardMaterial map={beachBallTex} roughness={0.28} />
-        </mesh>
-      </RigidBody>
-
-      {/* Easter Egg 2 Target: Mini Soccer Goal near Southeast Meadow */}
-      <group position={[19, 0, 14]} rotation={[0, -0.78, 0]}>
+      {/* Mini Soccer Goal on Mainland */}
+      <group position={surfacePosition(goalDir, 0)} quaternion={surfaceQuaternion(goalDir, -0.4)}>
         <mesh castShadow position={[-1.4, 0.85, 0]}>
           <cylinderGeometry args={[0.06, 0.06, 1.7, 10]} />
           <meshStandardMaterial color={goalScored ? '#34d399' : '#f8fafc'} emissive={goalScored ? '#10b981' : '#000000'} />
@@ -257,18 +291,14 @@ export function InteractiveProps({
           <cylinderGeometry args={[0.06, 0.06, 2.9, 10]} />
           <meshStandardMaterial color={goalScored ? '#34d399' : '#f8fafc'} emissive={goalScored ? '#10b981' : '#000000'} />
         </mesh>
-        {/* Back Support Frame & Translucent Mesh Net */}
         <mesh position={[0, 0.85, -0.62]}>
           <boxGeometry args={[2.7, 1.62, 1.1]} />
           <meshStandardMaterial color={goalScored ? '#6ee7b7' : '#e2e8f0'} wireframe transparent opacity={0.42} />
         </mesh>
       </group>
 
-      {/* Easter Egg 1: Floating Golden Stunt Ring above the Wooden Ramp */}
-      <StuntRingEasterEgg cleared={foundSecrets.includes('stunt-ring')} />
-
-      {/* Easter Egg 3: Builder's Espresso Trophy at the Tip of the Timber Pier */}
-      <PierEspressoEasterEgg found={foundSecrets.includes('pier-espresso')} />
+      <RadialStuntRing dir={stuntDir} cleared={foundSecrets.includes('stunt-ring')} />
+      <SouthPoleEspressoEasterEgg dir={espressoDir} found={foundSecrets.includes('pier-espresso')} />
     </group>
   )
 }

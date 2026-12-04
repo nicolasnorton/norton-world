@@ -3,6 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { ZONES } from '../data/worldData'
+import { facingQuaternion, latLonToDir } from './planetMath'
+
+const NORTH_POLE_DIR = latLonToDir(90, 0)
+const COURTYARD_SOUTH_REF = latLonToDir(80, 90)
 
 function createBillboardTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -67,9 +71,9 @@ function ZoneActivationPad({
 
   return (
     <group>
-      <mesh position={[0, 0.04, 0]} receiveShadow>
-        <cylinderGeometry args={[radius * 0.72, radius * 0.76, 0.08, 36]} />
-        <meshStandardMaterial color={color} opacity={active ? 0.28 : 0.14} transparent roughness={0.5} />
+      <mesh position={[0, -0.36, 0]} receiveShadow>
+        <cylinderGeometry args={[radius * 0.72, radius * 0.77, 0.88, 36]} />
+        <meshStandardMaterial color={color} opacity={active ? 0.3 : 0.16} transparent roughness={0.5} />
       </mesh>
       <mesh ref={ringRef} position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius * 0.68, radius * 0.73, 40]} />
@@ -405,7 +409,7 @@ function ContactDockLighthouseAndBoat() {
       </group>
 
       {/* Bobbing Sailboat Moored Beside the Pier */}
-      <group ref={boatRef} position={[12, -0.52, 40]} rotation={[0, -0.45, 0]}>
+      <group ref={boatRef} position={[9.5, -0.55, 11]} rotation={[0, -0.45, 0]}>
         <mesh castShadow position={[0, 0.25, 0]}>
           <boxGeometry args={[1.7, 0.7, 3.8]} />
           <meshStandardMaterial color="#b45309" roughness={0.6} />
@@ -425,7 +429,7 @@ function ContactDockLighthouseAndBoat() {
         </mesh>
       </group>
       {/* Expanding Boat Wake Rings */}
-      <mesh ref={wake1Ref} position={[12, -0.42, 40]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={wake1Ref} position={[9.5, -0.42, 11]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[2.1, 2.32, 32]} />
         <meshBasicMaterial color="#e0f2fe" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
@@ -448,8 +452,12 @@ export function ZonePavilions({
     <group>
       {ZONES.map((zone) => {
         const isActive = activeZoneId === zone.id
+        const quat =
+          zone.id === 'courtyard'
+            ? facingQuaternion(zone.dir, COURTYARD_SOUTH_REF)
+            : facingQuaternion(zone.dir, NORTH_POLE_DIR)
         return (
-          <group key={zone.id} position={zone.position}>
+          <group key={zone.id} position={zone.position} quaternion={quat}>
             <ZoneActivationPad color={zone.color} radius={zone.radius} active={isActive} />
 
             {/* Zone-Specific Landmark */}

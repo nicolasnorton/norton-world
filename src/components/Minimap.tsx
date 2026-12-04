@@ -1,157 +1,183 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MutableRefObject } from 'react'
+import * as THREE from 'three'
 import { ZONES } from '../data/worldData'
+import { CONTINENT_DEFS, PLANET_RADIUS } from '../world/planetMath'
 import type { RoverTelemetry } from '../world/PlayerRover'
 
-interface MinimapProps {
-  telemetryRef: React.MutableRefObject<RoverTelemetry>
+export function Minimap({
+  telemetryRef,
+  activeZoneId,
+  onTeleportZone,
+}: {
+  telemetryRef: MutableRefObject<RoverTelemetry>
   activeZoneId: string | null
   onTeleportZone: (zoneId: string) => void
-}
-
-export function Minimap({ telemetryRef, activeZoneId, onTeleportZone }: MinimapProps) {
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const projectedZonesRef = useRef<{ id: string; px: number; py: number }[]>([])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
     let rafId = 0
-    const size = 120
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = size * dpr
-    canvas.height = size * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const up = new THREE.Vector3()
+    const fwd = new THREE.Vector3()
+    const right = new THREE.Vector3()
+    const vec = new THREE.Vector3()
 
-    const worldHalf = 250
-    const toMap = (v: number) => size / 2 + (v / worldHalf) * (size * 0.44)
+    const render = () => {
+      const canvas = canvasRef.current
+      if (canvas) {
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          const w = canvas.width
+          const h = canvas.height
+          const cx = w / 2
+          const cy = h / 2
+          const radarR = w / 2 - 8
 
-    function drawIslandBox(minX: number, maxX: number, minZ: number, maxZ: number, radius: number) {
-      const x = toMap(minX)
-      const y = toMap(minZ)
-      const w = toMap(maxX) - x
-      const h = toMap(maxZ) - y
-      ctx!.beginPath()
-      ctx!.roundRect(x, y, w, h, radius)
-      ctx!.fill()
-      ctx!.stroke()
-    }
+          const t = telemetryRef.current
+          up.set(t.upX ?? 0, t.upY ?? 1, t.upZ ?? 0)
+          if (up.lengthSq() < 1e-6) up.set(t.x, t.y, t.z)
+          up.normalize()
 
-    function draw() {
-      ctx!.clearRect(0, 0, size, size)
+          fwd.set(t.fwdX ?? 0, t.fwdY ?? 0, t.fwdZ ?? -1)
+          fwd.addScaledVector(up, -fwd.dot(up))
+          if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1)
+          fwd.normalize()
 
-      // 3 Long Bridges connecting Central Mainland to East, West, and North Islands
-      ctx!.strokeStyle = 'rgba(180, 134, 86, 0.92)'
-      ctx!.lineWidth = 3.2
-      ctx!.beginPath()
-      ctx!.moveTo(toMap(88), toMap(8))
-      ctx!.lineTo(toMap(132), toMap(8))
-      ctx!.moveTo(toMap(-132), toMap(16))
-      ctx!.lineTo(toMap(-88), toMap(16))
-      ctx!.moveTo(toMap(0), toMap(-132))
-      ctx!.lineTo(toMap(0), toMap(-88))
-      ctx!.stroke()
+          // Viewer screen-right around car is fwd x up; viewer forward is up (north on radar)
+          const screenRight = right.crossVectors(fwd, up).normalize()
 
-      // 4 Island Silhouettes (Central Mainland + East + West + North)
-      ctx!.fillStyle = 'rgba(72, 114, 70, 0.62)'
-      ctx!.strokeStyle = 'rgba(230, 207, 158, 0.5)'
-      ctx!.lineWidth = 1.2
-      drawIslandBox(-90, 90, -90, 90, 5)
-      drawIslandBox(130, 226, -40, 56, 4)
-      drawIslandBox(-226, -130, -32, 64, 4)
-      drawIslandBox(-48, 48, -226, -130, 4)
+          ctx.clearRect(0, 0, w, h)
 
-      // Roads
-      ctx!.strokeStyle = 'rgba(216, 190, 146, 0.48)'
-      ctx!.lineWidth = 1.4
-      const cx = toMap(0)
-      const cy = toMap(0)
-      for (const z of ZONES) {
-        if (z.id === 'courtyard') continue
-        ctx!.beginPath()
-        ctx!.moveTo(cx, cy)
-        ctx!.lineTo(toMap(z.position[0]), toMap(z.position[2]))
-        ctx!.stroke()
-      }
+          // Circular globe radar disc
+          ctx.save()
+          ctx.beginPath()
+          ctx.arc(cx, cy, radarR, 0, Math.PI * 2)
+          ctx.clip()
 
-      // Zone Dots
-      for (const z of ZONES) {
-        const zx = toMap(z.position[0])
-        const zy = toMap(z.position[2])
-        const isAct = z.id === activeZoneId
-        ctx!.fillStyle = z.color
-        ctx!.beginPath()
-        ctx!.arc(zx, zy, isAct ? 4.2 : 3, 0, Math.PI * 2)
-        ctx!.fill()
-        if (isAct) {
-          ctx!.strokeStyle = '#ffffff'
-          ctx!.lineWidth = 1.2
-          ctx!.stroke()
+          // Deep ocean background
+          const oceanGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, radarR)
+          oceanGrad.addColorStop(0, '#103c56')
+          oceanGrad.addColorStop(1, '#091f30')
+          ctx.fillStyle = oceanGrad
+          ctx.fillRect(0, 0, w, h)
+
+          // Continents orthographic projection centered on rover heading up
+          for (const cont of CONTINENT_DEFS) {
+            const dotUp = cont.dir.dot(up)
+            const xProj = cont.dir.dot(screenRight)
+            const yProj = -cont.dir.dot(fwd)
+            const px = cx + xProj * radarR * 0.92
+            const py = cy + yProj * radarR * 0.92
+            const rad = Math.sin(cont.angularRadius) * radarR * 0.92
+            ctx.beginPath()
+            ctx.arc(px, py, rad, 0, Math.PI * 2)
+            ctx.fillStyle = dotUp > -0.1 ? 'rgba(92, 146, 74, 0.72)' : 'rgba(65, 108, 60, 0.28)'
+            ctx.fill()
+          }
+
+          // Latitude ring guides
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)'
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.arc(cx, cy, radarR * 0.52, 0, Math.PI * 2)
+          ctx.stroke()
+
+          // Zone markers projected onto tangent plane
+          const hits: { id: string; px: number; py: number }[] = []
+          for (const z of ZONES) {
+            vec.set(z.dir[0], z.dir[1], z.dir[2])
+            const dotUp = vec.dot(up)
+            let xProj = vec.dot(screenRight)
+            let yProj = -vec.dot(fwd)
+
+            if (dotUp < 0) {
+              // Clamp far-side zones to horizon rim so you know which direction to drive
+              const mag = Math.hypot(xProj, yProj) || 1
+              xProj = (xProj / mag) * 0.96
+              yProj = (yProj / mag) * 0.96
+            }
+
+            const px = cx + xProj * radarR * 0.9
+            const py = cy + yProj * radarR * 0.9
+            hits.push({ id: z.id, px, py })
+
+            const isAct = activeZoneId === z.id
+            ctx.beginPath()
+            ctx.arc(px, py, isAct ? 4.4 : 3.2, 0, Math.PI * 2)
+            ctx.fillStyle = z.color
+            ctx.globalAlpha = dotUp >= 0 ? 1 : 0.48
+            ctx.fill()
+            ctx.globalAlpha = 1
+            if (isAct) {
+              ctx.strokeStyle = '#ffffff'
+              ctx.lineWidth = 1.5
+              ctx.stroke()
+            }
+          }
+          projectedZonesRef.current = hits
+          ctx.restore()
+
+          // Outer radar rim
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          ctx.arc(cx, cy, radarR, 0, Math.PI * 2)
+          ctx.stroke()
+
+          // Rover chevron always centered pointing up (forward on radar)
+          ctx.save()
+          ctx.translate(cx, cy)
+          const airBoost = Math.max(0, Math.hypot(t.x, t.y, t.z) - PLANET_RADIUS) > 0.8
+          ctx.fillStyle = airBoost ? '#38bdf8' : '#e7a95b'
+          ctx.beginPath()
+          ctx.moveTo(0, -6.5)
+          ctx.lineTo(4.5, 4.5)
+          ctx.lineTo(0, 2.2)
+          ctx.lineTo(-4.5, 4.5)
+          ctx.closePath()
+          ctx.fill()
+          ctx.restore()
         }
       }
-
-      // Live Rover Arrow
-      const t = telemetryRef.current
-      const rx = toMap(t.x)
-      const ry = toMap(t.z)
-      ctx!.save()
-      ctx!.translate(rx, ry)
-      // In canvas 2D, +Y is south (+Z in Three.js), +X is east (+X in Three.js)
-      // yaw = atan2(nx, nz), so angle from +Z toward +X rotates clockwise on map as -yaw
-      ctx!.rotate(-t.yaw)
-      ctx!.fillStyle = '#ffffff'
-      ctx!.strokeStyle = '#0e1418'
-      ctx!.lineWidth = 1.2
-      ctx!.beginPath()
-      ctx!.moveTo(0, 6.2)
-      ctx!.lineTo(-4.2, -4.5)
-      ctx!.lineTo(0, -2.5)
-      ctx!.lineTo(4.2, -4.5)
-      ctx!.closePath()
-      ctx!.fill()
-      ctx!.stroke()
-      ctx!.restore()
-
-      rafId = requestAnimationFrame(draw)
+      rafId = requestAnimationFrame(render)
     }
 
-    rafId = requestAnimationFrame(draw)
+    rafId = requestAnimationFrame(render)
     return () => cancelAnimationFrame(rafId)
   }, [activeZoneId, telemetryRef])
 
-  function handleMapClick(e: React.MouseEvent<HTMLCanvasElement>) {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) / 0.44
-    const nz = ((e.clientY - rect.top) / rect.height - 0.5) / 0.44
-    const wx = nx * 250
-    const wz = nz * 250
+  function handleCanvasClick(e: React.MouseEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width
+    const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height
 
-    let closest = ZONES[0]
-    let bestDist = Infinity
-    for (const z of ZONES) {
-      const d = Math.hypot(wx - z.position[0], wz - z.position[2])
-      if (d < bestDist) {
-        bestDist = d
-        closest = z
+    let closest = ZONES[0].id
+    let minD = Infinity
+    for (const h of projectedZonesRef.current) {
+      const d = Math.hypot(h.px - clickX, h.py - clickY)
+      if (d < minD) {
+        minD = d
+        closest = h.id
       }
     }
-    onTeleportZone(closest.id)
+    onTeleportZone(closest)
   }
 
   return (
-    <div
-      className="pointer-events-auto relative rounded-2xl world-glass p-1.5 shadow-2xl"
-      title="Tap any zone dot on radar to teleport"
-    >
+    <div className="pointer-events-auto rounded-full world-glass p-1.5 shadow-xl flex flex-col items-center">
       <canvas
         ref={canvasRef}
-        onClick={handleMapClick}
-        className="w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] block cursor-pointer rounded-xl"
-        aria-label="Island minimap — tap to teleport to nearest zone"
+        width={116}
+        height={116}
+        onClick={handleCanvasClick}
+        aria-label="Planet radar map — click any zone dot to teleport"
+        className="rounded-full cursor-pointer w-[92px] h-[92px] md:w-[116px] md:h-[116px]"
       />
-      <span className="pointer-events-none absolute bottom-2 left-2.5 text-[9px] uppercase tracking-wider text-white/65 font-medium">
-        Map
+      <span className="text-[9px] text-slate-300 tracking-wide font-mono -mt-1 pb-0.5">
+        PLANET RADAR
       </span>
     </div>
   )
