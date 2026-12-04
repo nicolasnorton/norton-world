@@ -233,7 +233,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-[#e7a95b] hover:underline"
                     >
-                      <span>Open Live Demo</span>
+                      <span>{proj.isDemo ? 'Open Live Demo' : 'Visit Live Site'}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </a>
                   </div>

@@ -107,7 +107,7 @@ export function ZoneDrawer({ zoneId, onClose, onOpenHtmlFallback }: ZoneDrawerPr
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-[#e7a95b] hover:underline"
                   >
-                    <span>Live Demo</span>
+                    <span>{proj.isDemo ? 'Live Demo' : 'Visit Site'}</span>
                     <ArrowUpRight className="w-3 h-3" />
                   </a>
                 )}
@@ -129,6 +129,15 @@ export function ZoneDrawer({ zoneId, onClose, onOpenHtmlFallback }: ZoneDrawerPr
           >
             Open HTML Work Page
           </button>
+          <a
+            href="https://services-site-1i7.pages.dev/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium"
+          >
+            <span>Services Site</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         </div>
       )}
 

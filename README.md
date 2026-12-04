@@ -12,8 +12,8 @@ An explorable React Three Fiber + Rapier 3D hillside workshop and coastal island
   - AI Lab
   - Contact Dock (GHL-backed form + booking CTA)
 - **Project Pavilions (Allowed Work Only):**
-  - Real projects: `MM Centro Estético`, `Vinardos`, `HIMIKO`, `KIRUPET`
-  - Fictional demos (labeled as demos): `Ridgeline Heating & Air (Demo)`, `Willowbrook Family Dental (Demo)`, `Ridgeline Ads & Lead Reporting (Demo)`
+  - Real projects: `MM Centro Estético`, `Vinardos`, `HIMIKO`, `Polinauta`
+  - Fictional demos (labeled as demos): `Ridgeline Heating & Air (Demo)`, `Willowbrook Family Dental (Demo)`, `Beacon AI (Demo)`, `Ridgeline Ads & Lead Reporting (Demo)`
   - Zero INHAUS content.
 - **Controls & Accessibility:**
   - `WASD` / Arrow keys to drive, `M` or HUD Map to teleport to any zone, `Esc` for Pause Menu (High / Low-Power quality toggle, Audio Mute, Reset Position, Open HTML Fallback).
