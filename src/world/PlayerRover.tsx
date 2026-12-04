@@ -658,13 +658,13 @@ export function PlayerRover({
       )
       if (!isDraggingRef.current) camLerp = Math.min(1, dt * 4.5)
     } else {
-      // Default 'chase': smoothly follows behind the car
+      // Default 'chase': smoothly follows behind the car with a gentle ~14° horizon angle
       const camYaw = followYawRef.current + orbitYawOffsetRef.current
-      const pitch = THREE.MathUtils.clamp(0.34 + orbitPitchOffsetRef.current, 0.18, 0.96)
-      const dist = THREE.MathUtils.clamp((isPortrait ? 13.8 : 11.4) + zoomOffsetRef.current, 6.2, 24.0)
+      const pitch = THREE.MathUtils.clamp(0.24 + orbitPitchOffsetRef.current, 0.14, 0.96)
+      const dist = THREE.MathUtils.clamp((isPortrait ? 15.6 : 13.6) + zoomOffsetRef.current, 6.5, 26.0)
       const horizDist = Math.cos(pitch) * dist
       const vertHeight = Math.sin(pitch) * dist
-      targetLook.set(curPos.x + fwdX * 2.4, curPos.y + 1.15, curPos.z + fwdZ * 2.4)
+      targetLook.set(curPos.x + fwdX * 0.6, curPos.y + 1.15, curPos.z + fwdZ * 0.6)
       desiredCam.set(
         targetLook.x + Math.sin(camYaw) * horizDist,
         targetLook.y + vertHeight,
