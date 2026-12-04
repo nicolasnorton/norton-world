@@ -18,6 +18,9 @@ import { NortonLogo } from './NortonLogo'
 const LazyHtmlLandingCanvas = lazy(() =>
   import('./HtmlLandingCanvas').then((mod) => ({ default: mod.HtmlLandingCanvas }))
 )
+const LazyHtmlAmbientParticles = lazy(() =>
+  import('./HtmlAmbientParticles').then((mod) => ({ default: mod.HtmlAmbientParticles }))
+)
 
 interface HtmlFallbackProps {
   onEnter3D: () => void
@@ -188,6 +191,11 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
     >
       {/* Top Hairline Scroll Progress Bar */}
       <div id="html-scroll-progress" ref={progressRef} aria-hidden="true" />
+
+      {/* Full-Viewport Ambient Three.js Particle Field */}
+      <Suspense fallback={null}>
+        <LazyHtmlAmbientParticles reducedMotion={reducedMotion} theme={theme} />
+      </Suspense>
 
       {/* Screen-reader polite validation & status announcer */}
       <div className="visually-hidden" aria-live="polite">

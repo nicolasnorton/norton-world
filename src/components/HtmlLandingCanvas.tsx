@@ -4,6 +4,27 @@ import * as THREE from 'three'
 import { ZONES } from '../data/worldData'
 import { CONTINENT_DEFS, continentSignedAngle } from '../world/planetMath'
 
+function createParticleGlowTexture(): THREE.CanvasTexture {
+  const size = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const half = size / 2
+    const grad = ctx.createRadialGradient(half, half, 0, half, half, half)
+    grad.addColorStop(0, 'rgba(255, 255, 255, 1)')
+    grad.addColorStop(0.3, 'rgba(255, 255, 255, 0.8)')
+    grad.addColorStop(0.7, 'rgba(255, 255, 255, 0.16)')
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, size, size)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.needsUpdate = true
+  return tex
+}
+
 function MiniPlanetOrb({
   reducedMotion,
   theme,
@@ -14,6 +35,8 @@ function MiniPlanetOrb({
   const planetRef = useRef<THREE.Group>(null)
   const orbitRing1 = useRef<THREE.Mesh>(null)
   const orbitRing2 = useRef<THREE.Mesh>(null)
+  const stardustRef = useRef<THREE.Points>(null)
+  const motesRef = useRef<THREE.Points>(null)
   const pointerRef = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
@@ -71,6 +94,82 @@ function MiniPlanetOrb({
 
   useEffect(() => () => terrainGeo.dispose(), [terrainGeo])
 
+  const glowTexture = useMemo(() => createParticleGlowTexture(), [])
+  useEffect(() => () => glowTexture.dispose(), [glowTexture])
+
+  const { stardustGeo, motesGeo } = useMemo(() => {
+    const dustCount = 420
+    const dPos = new Float32Array(dustCount * 3)
+    const dCol = new Float32Array(dustCount * 3)
+    const palette =
+      theme === 'light'
+        ? [new THREE.Color('#c87917'), new THREE.Color('#0f766e'), new THREE.Color('#2563eb')]
+        : [new THREE.Color('#fbbf24'), new THREE.Color('#2dd4bf'), new THREE.Color('#e0f2fe')]
+
+    for (let i = 0; i < dustCount; i++) {
+      const s1 = Math.sin(i * 12.9898 + 0.5) * 43758.5453
+      const s2 = Math.sin(i * 78.233 + 1.7) * 43758.5453
+      const s3 = Math.sin(i * 45.164 + 3.1) * 43758.5453
+      const r1 = s1 - Math.floor(s1)
+      const r2 = s2 - Math.floor(s2)
+      const r3 = s3 - Math.floor(s3)
+
+      const angle = r1 * Math.PI * 2
+      const radius = 1.9 + r2 * 0.62
+      const yJitter = (r3 - 0.5) * 0.14
+      dPos[i * 3] = Math.cos(angle) * radius
+      dPos[i * 3 + 1] = yJitter
+      dPos[i * 3 + 2] = Math.sin(angle) * radius
+
+      const col = palette[i % palette.length]
+      dCol[i * 3] = col.r
+      dCol[i * 3 + 1] = col.g
+      dCol[i * 3 + 2] = col.b
+    }
+
+    const sGeo = new THREE.BufferGeometry()
+    sGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3))
+    sGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3))
+
+    const moteCount = 110
+    const mPos = new Float32Array(moteCount * 3)
+    const mCol = new Float32Array(moteCount * 3)
+    for (let i = 0; i < moteCount; i++) {
+      const s1 = Math.sin(i * 31.7 + 4.2) * 29432.11
+      const s2 = Math.sin(i * 63.1 + 8.9) * 29432.11
+      const s3 = Math.sin(i * 17.3 + 2.4) * 29432.11
+      const r1 = s1 - Math.floor(s1)
+      const r2 = s2 - Math.floor(s2)
+      const r3 = s3 - Math.floor(s3)
+
+      const theta = r1 * Math.PI * 2
+      const phi = Math.acos(2 * r2 - 1)
+      const radius = 1.76 + r3 * 0.44
+
+      mPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
+      mPos[i * 3 + 1] = radius * Math.cos(phi)
+      mPos[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta)
+
+      const col = palette[(i + 1) % palette.length]
+      mCol[i * 3] = col.r
+      mCol[i * 3 + 1] = col.g
+      mCol[i * 3 + 2] = col.b
+    }
+
+    const mGeo = new THREE.BufferGeometry()
+    mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3))
+    mGeo.setAttribute('color', new THREE.BufferAttribute(mCol, 3))
+
+    return { stardustGeo: sGeo, motesGeo: mGeo }
+  }, [theme])
+
+  useEffect(() => {
+    return () => {
+      stardustGeo.dispose()
+      motesGeo.dispose()
+    }
+  }, [stardustGeo, motesGeo])
+
   const zonePins = useMemo(
     () =>
       ZONES.map((z) => ({
@@ -106,10 +205,19 @@ function MiniPlanetOrb({
     if (orbitRing2.current && !reducedMotion) {
       orbitRing2.current.rotation.y = -t * 0.2
     }
+    if (stardustRef.current && !reducedMotion) {
+      stardustRef.current.rotation.y = t * 0.24
+      stardustRef.current.rotation.z = 0.28 + Math.sin(t * 0.45) * 0.05
+    }
+    if (motesRef.current && !reducedMotion) {
+      motesRef.current.rotation.y = -t * 0.14
+      motesRef.current.rotation.x = Math.cos(t * 0.3) * 0.08
+    }
   })
 
   const ringOpacity = theme === 'light' ? 0.5 : 0.36
   const atmoColor = theme === 'light' ? '#38bdf8' : '#fbbf24'
+  const particleBlending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending
 
   return (
     <>
@@ -166,6 +274,34 @@ function MiniPlanetOrb({
           <torusGeometry args={[2.14, 0.012, 8, 92]} />
           <meshStandardMaterial color="#0d9488" metalness={0.75} roughness={0.25} transparent opacity={ringOpacity * 0.85} />
         </mesh>
+
+        {/* Orbital Stardust Halo */}
+        <points ref={stardustRef} geometry={stardustGeo} rotation={[0.35, 0, 0.28]}>
+          <pointsMaterial
+            map={glowTexture}
+            size={theme === 'light' ? 0.095 : 0.11}
+            vertexColors
+            transparent
+            opacity={theme === 'light' ? 0.78 : 0.92}
+            depthWrite={false}
+            blending={particleBlending}
+            sizeAttenuation
+          />
+        </points>
+
+        {/* Atmospheric Surface Motes */}
+        <points ref={motesRef} geometry={motesGeo}>
+          <pointsMaterial
+            map={glowTexture}
+            size={theme === 'light' ? 0.08 : 0.095}
+            vertexColors
+            transparent
+            opacity={theme === 'light' ? 0.64 : 0.82}
+            depthWrite={false}
+            blending={particleBlending}
+            sizeAttenuation
+          />
+        </points>
       </group>
     </>
   )
