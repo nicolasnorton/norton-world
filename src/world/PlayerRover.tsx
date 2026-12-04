@@ -2,9 +2,19 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { ZONES, type TimeOfDay } from '../data/worldData'
+import { ZONES, type CameraMode, type TimeOfDay } from '../data/worldData'
 import { soundEngine } from '../lib/soundEngine'
 import { createRacingStripeTexture } from './proceduralTextures'
+
+function lerpAngle(from: number, to: number, t: number) {
+  let diff = to - from
+  while (diff > Math.PI) diff -= Math.PI * 2
+  while (diff < -Math.PI) diff += Math.PI * 2
+  let next = from + diff * t
+  while (next > Math.PI) next -= Math.PI * 2
+  while (next < -Math.PI) next += Math.PI * 2
+  return next
+}
 
 export interface TouchVector {
   x: number
@@ -25,11 +35,13 @@ interface PlayerRoverProps {
   paused: boolean
   lowPower: boolean
   timeOfDay: TimeOfDay
+  cameraMode: CameraMode
   touchInputRef: React.MutableRefObject<TouchVector>
   boostRef: React.MutableRefObject<boolean>
   hopTriggerRef?: React.MutableRefObject<boolean>
   telemetryRef: React.MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
+  onCycleCameraMode?: () => void
   onSecretFound?: (id: string, title: string) => void
 }
 
@@ -140,14 +152,16 @@ export function PlayerRover({
   paused,
   lowPower,
   timeOfDay,
+  cameraMode,
   touchInputRef,
   boostRef,
   hopTriggerRef,
   telemetryRef,
   onZoneChange,
+  onCycleCameraMode,
   onSecretFound,
 }: PlayerRoverProps) {
-  const { gl, size } = useThree()
+  const { gl } = useThree()
   const bodyRef = useRef<RapierRigidBody>(null)
   const chassisTiltRef = useRef<THREE.Group>(null)
   const yawGroupRef = useRef<THREE.Group>(null)
@@ -204,10 +218,11 @@ export function PlayerRover({
   const bounceVelRef = useRef(0)
   const hornPulseRef = useRef(0)
 
-  // Spherical Mouse Camera Orbit + Zoom State
-  const camYawRef = useRef(0)
-  const camPitchRef = useRef(0.56)
-  const camDistRef = useRef(size.width < size.height ? 18.6 : 15.2)
+  // Spherical Chase + Temporary Mouse Orbit/Zoom State
+  const followYawRef = useRef(0)
+  const orbitYawOffsetRef = useRef(0)
+  const orbitPitchOffsetRef = useRef(0)
+  const zoomOffsetRef = useRef(0)
   const isPointerDownRef = useRef(false)
   const isDraggingRef = useRef(false)
   const dragDistanceRef = useRef(0)
@@ -232,10 +247,14 @@ export function PlayerRover({
       if (dragDistanceRef.current < 4 && !isDraggingRef.current) return
       isDraggingRef.current = true
       orbitIdleTimerRef.current = 0
-      camYawRef.current -= dx * 0.0058
-      while (camYawRef.current > Math.PI) camYawRef.current -= Math.PI * 2
-      while (camYawRef.current < -Math.PI) camYawRef.current += Math.PI * 2
-      camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current + dy * 0.0048, 0.32, 0.98)
+      orbitYawOffsetRef.current -= dx * 0.0058
+      while (orbitYawOffsetRef.current > Math.PI) orbitYawOffsetRef.current -= Math.PI * 2
+      while (orbitYawOffsetRef.current < -Math.PI) orbitYawOffsetRef.current += Math.PI * 2
+      orbitPitchOffsetRef.current = THREE.MathUtils.clamp(
+        orbitPitchOffsetRef.current + dy * 0.0045,
+        -0.35,
+        0.55
+      )
     }
     const onPointerUp = () => {
       isPointerDownRef.current = false
@@ -245,12 +264,12 @@ export function PlayerRover({
       if (paused) return
       e.preventDefault()
       orbitIdleTimerRef.current = 0
-      camDistRef.current = THREE.MathUtils.clamp(camDistRef.current + e.deltaY * 0.012, 7.5, 24)
+      zoomOffsetRef.current = THREE.MathUtils.clamp(zoomOffsetRef.current + e.deltaY * 0.012, -5.5, 11)
     }
     const onDblClick = () => {
-      camYawRef.current = 0
-      camPitchRef.current = 0.56
-      camDistRef.current = size.width < size.height ? 18.6 : 15.2
+      orbitYawOffsetRef.current = 0
+      orbitPitchOffsetRef.current = 0
+      zoomOffsetRef.current = 0
     }
     const onContextMenu = (e: MouseEvent) => e.preventDefault()
 
@@ -270,7 +289,7 @@ export function PlayerRover({
       window.removeEventListener('pointerup', onPointerUp)
       window.removeEventListener('pointercancel', onPointerUp)
     }
-  }, [gl, paused, size.width, size.height])
+  }, [gl, paused])
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -284,9 +303,12 @@ export function PlayerRover({
         bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true)
       }
       if (e.code === 'KeyC' && !paused) {
-        camYawRef.current = 0
-        camPitchRef.current = 0.56
-        camDistRef.current = size.width < size.height ? 18.6 : 15.2
+        orbitYawOffsetRef.current = 0
+        orbitPitchOffsetRef.current = 0
+        zoomOffsetRef.current = 0
+      }
+      if (e.code === 'KeyV' && !e.repeat && !paused) {
+        onCycleCameraMode?.()
       }
       if (e.code === 'KeyH' && !e.repeat && !paused) {
         soundEngine.playHorn()
@@ -308,7 +330,7 @@ export function PlayerRover({
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', clearKeys)
     }
-  }, [paused, size.width, size.height])
+  }, [paused, onCycleCameraMode])
 
   useEffect(() => {
     if (!teleportTarget || !bodyRef.current) return
@@ -318,6 +340,10 @@ export function PlayerRover({
     )
     bodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true)
     yawRef.current = Math.PI
+    followYawRef.current = 0
+    orbitYawOffsetRef.current = 0
+    orbitPitchOffsetRef.current = 0
+    zoomOffsetRef.current = 0
     onTeleportComplete()
   }, [teleportTarget, onTeleportComplete])
 
@@ -329,19 +355,23 @@ export function PlayerRover({
     hopCooldown.current = Math.max(0, hopCooldown.current - dt)
     let isBoosting = false
     let isBraking = false
+    let isDriving = false
     let turnDelta = 0
 
     const pos = body.translation()
     const vel = body.linvel()
 
     if (!paused) {
-      let mx = touchInputRef.current.x
-      let mz = touchInputRef.current.y
+      const touchX = touchInputRef.current.x
+      const touchY = touchInputRef.current.y
+      const touchLen = Math.hypot(touchX, touchY)
 
-      if (keys.current['KeyW'] || keys.current['ArrowUp']) mz -= 1
-      if (keys.current['KeyS'] || keys.current['ArrowDown']) mz += 1
-      if (keys.current['KeyA'] || keys.current['ArrowLeft']) mx -= 1
-      if (keys.current['KeyD'] || keys.current['ArrowRight']) mx += 1
+      const kbUp = keys.current['KeyW'] || keys.current['ArrowUp']
+      const kbDown = keys.current['KeyS'] || keys.current['ArrowDown']
+      const kbLeft = keys.current['KeyA'] || keys.current['ArrowLeft']
+      const kbRight = keys.current['KeyD'] || keys.current['ArrowRight']
+      const kbThrottle = (kbUp ? 1 : 0) - (kbDown ? 1 : 0)
+      const kbSteer = (kbLeft ? 1 : 0) - (kbRight ? 1 : 0)
 
       isBoosting =
         boostRef.current ||
@@ -355,53 +385,83 @@ export function PlayerRover({
         body.setLinvel({ x: vel.x, y: 8.6, z: vel.z }, true)
       }
 
-      const len = Math.hypot(mx, mz)
       const maxSpeed = isBoosting ? 29.0 : 18.0
-      const defaultDist = size.width < size.height ? 18.6 : 15.2
+      const horizNow = Math.hypot(vel.x, vel.z)
 
-      // Auto-return camera to follow the car after 0.45s of driving or 2.4s of mouse inactivity
-      if (!isPointerDownRef.current) {
-        orbitIdleTimerRef.current += dt
-        const shouldReturn =
-          (len > 0.06 && orbitIdleTimerRef.current > 0.45) ||
-          orbitIdleTimerRef.current > 2.4
-        if (shouldReturn) {
-          camYawRef.current = THREE.MathUtils.lerp(camYawRef.current, 0, Math.min(1, dt * 2.2))
-          camPitchRef.current = THREE.MathUtils.lerp(camPitchRef.current, 0.56, Math.min(1, dt * 2.2))
-          camDistRef.current = THREE.MathUtils.lerp(camDistRef.current, defaultDist, Math.min(1, dt * 2.0))
+      if (cameraMode === 'isometric' || touchLen > 0.08) {
+        // Screen/camera-relative directional controls for Isometric diorama & Mobile thumbstick
+        let mx = touchX
+        let mz = touchY
+        if (cameraMode === 'isometric') {
+          if (kbUp) mz -= 1
+          if (kbDown) mz += 1
+          if (kbLeft) mx -= 1
+          if (kbRight) mx += 1
         }
-      }
+        const len = Math.hypot(mx, mz)
+        if (len > 0.06) {
+          isDriving = true
+          const clampedMag = Math.min(1, len)
+          const inX = mx / len
+          const inZ = mz / len
+          const activeYaw =
+            cameraMode === 'isometric'
+              ? orbitYawOffsetRef.current
+              : followYawRef.current + orbitYawOffsetRef.current
+          const cosY = Math.cos(activeYaw)
+          const sinY = Math.sin(activeYaw)
+          const nx = inX * cosY + inZ * sinY
+          const nz = -inX * sinY + inZ * cosY
 
-      if (len > 0.06) {
-        const clampedMag = Math.min(1, len)
-        const inX = mx / len
-        const inZ = mz / len
+          const targetSpeed = maxSpeed * clampedMag
+          const vx = THREE.MathUtils.lerp(vel.x, nx * targetSpeed, Math.min(1, dt * 8.5))
+          const vz = THREE.MathUtils.lerp(vel.z, nz * targetSpeed, Math.min(1, dt * 8.5))
+          body.setLinvel({ x: vx, y: vel.y, z: vz }, true)
 
-        // Transform input by camera orbit yaw so steering always matches screen perspective
-        const cosY = Math.cos(camYawRef.current)
-        const sinY = Math.sin(camYawRef.current)
-        const nx = inX * cosY + inZ * sinY
-        const nz = -inX * sinY + inZ * cosY
-
-        const targetSpeed = maxSpeed * clampedMag
-        const cur = body.linvel()
-        const vx = THREE.MathUtils.lerp(cur.x, nx * targetSpeed, Math.min(1, dt * 8.5))
-        const vz = THREE.MathUtils.lerp(cur.z, nz * targetSpeed, Math.min(1, dt * 8.5))
-        body.setLinvel({ x: vx, y: cur.y, z: vz }, true)
-
-        const targetYaw = Math.atan2(nx, nz)
-        let diff = targetYaw - yawRef.current
-        while (diff > Math.PI) diff -= Math.PI * 2
-        while (diff < -Math.PI) diff += Math.PI * 2
-        turnDelta = diff
-        yawRef.current += diff * Math.min(1, dt * 10)
-        while (yawRef.current > Math.PI) yawRef.current -= Math.PI * 2
-        while (yawRef.current < -Math.PI) yawRef.current += Math.PI * 2
+          const targetYaw = Math.atan2(nx, nz)
+          let diff = targetYaw - yawRef.current
+          while (diff > Math.PI) diff -= Math.PI * 2
+          while (diff < -Math.PI) diff += Math.PI * 2
+          turnDelta = diff
+          yawRef.current = lerpAngle(yawRef.current, targetYaw, Math.min(1, dt * 10))
+        } else {
+          isBraking = horizNow > 1.2
+          const damp = Math.exp(-6.5 * dt)
+          body.setLinvel({ x: vel.x * damp, y: vel.y, z: vel.z * damp }, true)
+        }
       } else {
-        const cur = body.linvel()
-        isBraking = Math.hypot(cur.x, cur.z) > 1.2
-        const damp = Math.exp(-6.5 * dt)
-        body.setLinvel({ x: cur.x * damp, y: cur.y, z: cur.z * damp }, true)
+        // Natural car steering in Chase, Hood, and Cinematic modes
+        const speedRatio = Math.min(1, horizNow / maxSpeed)
+        if (kbSteer !== 0) {
+          const steerDir = kbThrottle < 0 ? -1 : 1
+          const turnRate = 2.55 * Math.max(0.58, 0.58 + 0.42 * speedRatio)
+          yawRef.current += kbSteer * steerDir * turnRate * dt
+          while (yawRef.current > Math.PI) yawRef.current -= Math.PI * 2
+          while (yawRef.current < -Math.PI) yawRef.current += Math.PI * 2
+          turnDelta = kbSteer * 0.68
+        }
+
+        const fwdX = Math.sin(yawRef.current)
+        const fwdZ = Math.cos(yawRef.current)
+        if (kbThrottle !== 0 || kbSteer !== 0) {
+          isDriving = true
+          const signedTarget =
+            kbThrottle > 0
+              ? maxSpeed
+              : kbThrottle < 0
+                ? -maxSpeed * 0.62
+                : maxSpeed * 0.46
+          const vx = THREE.MathUtils.lerp(vel.x, fwdX * signedTarget, Math.min(1, dt * 7.6))
+          const vz = THREE.MathUtils.lerp(vel.z, fwdZ * signedTarget, Math.min(1, dt * 7.6))
+          body.setLinvel({ x: vx, y: vel.y, z: vz }, true)
+          if (kbThrottle < 0 && vel.x * fwdX + vel.z * fwdZ > 1.2) {
+            isBraking = true
+          }
+        } else {
+          isBraking = horizNow > 1.2
+          const damp = Math.exp(-6.5 * dt)
+          body.setLinvel({ x: vel.x * damp, y: vel.y, z: vel.z * damp }, true)
+        }
       }
     }
 
@@ -536,21 +596,88 @@ export function PlayerRover({
       dustMeshRef.current.instanceMatrix.needsUpdate = true
     }
 
-    // Spherical Orbit + Zoom Camera Follow + Boost FOV Punch
-    const horizDist = Math.cos(camPitchRef.current) * camDistRef.current
-    const vertHeight = Math.sin(camPitchRef.current) * camDistRef.current
-    const targetLook = new THREE.Vector3(curPos.x, curPos.y + 0.85, curPos.z)
-    const desiredCam = new THREE.Vector3(
-      targetLook.x + Math.sin(camYawRef.current) * horizDist,
-      targetLook.y + vertHeight,
-      targetLook.z + Math.cos(camYawRef.current) * horizDist
-    )
-    const camLerp = isDraggingRef.current ? 1 : Math.min(1, dt * 6.5)
+    // Smooth chase follow yaw + auto-return temporary mouse orbit offsets after inactivity
+    followYawRef.current = lerpAngle(followYawRef.current, yawRef.current + Math.PI, Math.min(1, dt * 4.8))
+    if (!isPointerDownRef.current) {
+      orbitIdleTimerRef.current += dt
+      const shouldReturn =
+        (isDriving && orbitIdleTimerRef.current > 0.55) ||
+        orbitIdleTimerRef.current > 2.4
+      if (shouldReturn) {
+        orbitYawOffsetRef.current = lerpAngle(orbitYawOffsetRef.current, 0, Math.min(1, dt * 2.4))
+        orbitPitchOffsetRef.current = THREE.MathUtils.lerp(orbitPitchOffsetRef.current, 0, Math.min(1, dt * 2.4))
+        zoomOffsetRef.current = THREE.MathUtils.lerp(zoomOffsetRef.current, 0, Math.min(1, dt * 2.0))
+      }
+    }
+
+    // 4-Mode Camera Follow + Temporary Mouse Orbit/Zoom + Boost FOV Punch
+    const isPortrait = state.size.width < state.size.height
+    const fwdX = Math.sin(yawRef.current)
+    const fwdZ = Math.cos(yawRef.current)
+    const targetLook = new THREE.Vector3(curPos.x, curPos.y + 0.9, curPos.z)
+    const desiredCam = new THREE.Vector3()
+    let camLerp = isDraggingRef.current ? 1 : Math.min(1, dt * 6.5)
+
+    if (cameraMode === 'hood') {
+      desiredCam.set(
+        curPos.x + fwdX * 0.48,
+        curPos.y + 1.56,
+        curPos.z + fwdZ * 0.48
+      )
+      const lookYaw = yawRef.current + THREE.MathUtils.clamp(orbitYawOffsetRef.current, -1.35, 1.35)
+      const lookPitch = THREE.MathUtils.clamp(orbitPitchOffsetRef.current, -0.32, 0.32)
+      targetLook.set(
+        desiredCam.x + Math.sin(lookYaw) * 14,
+        desiredCam.y - 1.15 - lookPitch * 6,
+        desiredCam.z + Math.cos(lookYaw) * 14
+      )
+      camLerp = 0.88
+    } else if (cameraMode === 'isometric') {
+      const camYaw = orbitYawOffsetRef.current
+      const pitch = THREE.MathUtils.clamp(0.62 + orbitPitchOffsetRef.current, 0.32, 1.05)
+      const dist = THREE.MathUtils.clamp((isPortrait ? 21.0 : 18.2) + zoomOffsetRef.current, 9.0, 32.0)
+      const horizDist = Math.cos(pitch) * dist
+      const vertHeight = Math.sin(pitch) * dist
+      desiredCam.set(
+        targetLook.x + Math.sin(camYaw) * horizDist,
+        targetLook.y + vertHeight,
+        targetLook.z + Math.cos(camYaw) * horizDist
+      )
+    } else if (cameraMode === 'cinematic') {
+      const sweep = Math.sin(state.clock.elapsedTime * 0.35) * 0.58
+      const camYaw = followYawRef.current + sweep + orbitYawOffsetRef.current
+      const pitch = THREE.MathUtils.clamp(0.24 + orbitPitchOffsetRef.current, 0.14, 0.72)
+      const dist = THREE.MathUtils.clamp((isPortrait ? 12.6 : 10.6) + zoomOffsetRef.current, 6.2, 22.0)
+      const horizDist = Math.cos(pitch) * dist
+      const vertHeight = Math.sin(pitch) * dist
+      targetLook.set(curPos.x + fwdX * 2.0, curPos.y + 1.05, curPos.z + fwdZ * 2.0)
+      desiredCam.set(
+        targetLook.x + Math.sin(camYaw) * horizDist,
+        targetLook.y + vertHeight,
+        targetLook.z + Math.cos(camYaw) * horizDist
+      )
+      if (!isDraggingRef.current) camLerp = Math.min(1, dt * 4.5)
+    } else {
+      // Default 'chase': smoothly follows behind the car
+      const camYaw = followYawRef.current + orbitYawOffsetRef.current
+      const pitch = THREE.MathUtils.clamp(0.34 + orbitPitchOffsetRef.current, 0.18, 0.96)
+      const dist = THREE.MathUtils.clamp((isPortrait ? 13.8 : 11.4) + zoomOffsetRef.current, 6.2, 24.0)
+      const horizDist = Math.cos(pitch) * dist
+      const vertHeight = Math.sin(pitch) * dist
+      targetLook.set(curPos.x + fwdX * 2.4, curPos.y + 1.15, curPos.z + fwdZ * 2.4)
+      desiredCam.set(
+        targetLook.x + Math.sin(camYaw) * horizDist,
+        targetLook.y + vertHeight,
+        targetLook.z + Math.cos(camYaw) * horizDist
+      )
+    }
+
     state.camera.position.lerp(desiredCam, camLerp)
     state.camera.lookAt(targetLook)
 
     if (state.camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = isBoosting ? 54 : 46
+      const baseFov = cameraMode === 'hood' ? 58 : cameraMode === 'cinematic' ? 50 : 46
+      const targetFov = isBoosting ? baseFov + 8 : baseFov
       if (Math.abs(state.camera.fov - targetFov) > 0.05) {
         state.camera.fov = THREE.MathUtils.lerp(state.camera.fov, targetFov, dt * 6)
         state.camera.updateProjectionMatrix()

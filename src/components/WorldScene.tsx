@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import * as THREE from 'three'
-import type { TimeOfDay } from '../data/worldData'
+import type { CameraMode, TimeOfDay } from '../data/worldData'
 import { GrassField } from '../world/GrassField'
 import { InteractiveProps } from '../world/InteractiveProps'
 import { IslandTerrain } from '../world/IslandTerrain'
@@ -16,6 +16,7 @@ interface WorldSceneProps {
   lowPower: boolean
   paused: boolean
   timeOfDay: TimeOfDay
+  cameraMode: CameraMode
   resetPropsKey: number
   activeZoneId: string | null
   foundSecrets: string[]
@@ -25,6 +26,7 @@ interface WorldSceneProps {
   telemetryRef: React.MutableRefObject<RoverTelemetry>
   onZoneChange: (zoneId: string | null) => void
   onSelectZone: (zoneId: string) => void
+  onCycleCameraMode: () => void
   onSecretFound: (id: string, title: string) => void
 }
 
@@ -34,6 +36,7 @@ export function WorldScene({
   lowPower,
   paused,
   timeOfDay,
+  cameraMode,
   resetPropsKey,
   activeZoneId,
   foundSecrets,
@@ -43,6 +46,7 @@ export function WorldScene({
   telemetryRef,
   onZoneChange,
   onSelectZone,
+  onCycleCameraMode,
   onSecretFound,
 }: WorldSceneProps) {
   return (
@@ -72,11 +76,13 @@ export function WorldScene({
           paused={paused}
           lowPower={lowPower}
           timeOfDay={timeOfDay}
+          cameraMode={cameraMode}
           touchInputRef={touchInputRef}
           boostRef={boostRef}
           hopTriggerRef={hopTriggerRef}
           telemetryRef={telemetryRef}
           onZoneChange={onZoneChange}
+          onCycleCameraMode={onCycleCameraMode}
           onSecretFound={onSecretFound}
         />
       </Physics>

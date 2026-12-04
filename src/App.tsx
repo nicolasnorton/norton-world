@@ -1,10 +1,10 @@
-import { Compass, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
+import { Camera, Compass, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
 import { Minimap } from './components/Minimap'
 import { VirtualJoystick } from './components/VirtualJoystick'
 import { ZoneDrawer } from './components/ZoneDrawer'
-import { ZONES, type TimeOfDay } from './data/worldData'
+import { CAMERA_MODES, ZONES, type CameraMode, type TimeOfDay } from './data/worldData'
 import { soundEngine } from './lib/soundEngine'
 import type { RoverTelemetry, TouchVector } from './world/PlayerRover'
 
@@ -90,11 +90,13 @@ export default function App() {
   const [lowPower, setLowPower] = useState(false)
   const [muted, setMuted] = useState(true)
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('golden')
+  const [cameraMode, setCameraMode] = useState<CameraMode>('chase')
   const [resetPropsKey, setResetPropsKey] = useState(0)
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null)
   const [activeZoneId, setActiveZoneId] = useState<string | null>('courtyard')
   const [drawerZoneId, setDrawerZoneId] = useState<string | null>(null)
   const [mobileZonesOpen, setMobileZonesOpen] = useState(false)
+  const [mobileCamOpen, setMobileCamOpen] = useState(false)
   const [foundSecrets, setFoundSecrets] = useState<string[]>([])
   const [secretToast, setSecretToast] = useState<{ title: string; count: number } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
@@ -147,6 +149,13 @@ export default function App() {
     }
   }, [])
 
+  const cycleCameraMode = useCallback(() => {
+    setCameraMode((cur) => {
+      const idx = CAMERA_MODES.findIndex((m) => m.id === cur)
+      return CAMERA_MODES[(idx + 1) % CAMERA_MODES.length].id
+    })
+  }, [])
+
   const teleportToZone = useCallback((zoneId: string) => {
     const z = ZONES.find((item) => item.id === zoneId)
     if (!z) return
@@ -154,6 +163,7 @@ export default function App() {
     setActiveZoneId(z.id)
     setDrawerZoneId(z.id)
     setMobileZonesOpen(false)
+    setMobileCamOpen(false)
   }, [])
 
   function cycleTimeOfDay() {
@@ -203,6 +213,7 @@ export default function App() {
           lowPower={lowPower}
           paused={paused}
           timeOfDay={timeOfDay}
+          cameraMode={cameraMode}
           resetPropsKey={resetPropsKey}
           activeZoneId={activeZoneId}
           foundSecrets={foundSecrets}
@@ -212,6 +223,7 @@ export default function App() {
           telemetryRef={telemetryRef}
           onZoneChange={handleZoneChange}
           onSelectZone={teleportToZone}
+          onCycleCameraMode={cycleCameraMode}
           onSecretFound={handleSecretFound}
         />
       </Suspense>
@@ -229,17 +241,17 @@ export default function App() {
       )}
 
       {/* Top HUD Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 p-3 sm:p-4 flex items-center justify-between gap-2">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 px-2.5 py-2.5 sm:p-4 flex items-center justify-between gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => teleportToZone('courtyard')}
-          className="pointer-events-auto flex items-center gap-2 rounded-full world-glass px-3 py-1.5 sm:px-3.5 sm:py-2 cursor-pointer hover:border-[#e7a95b]/60 transition-colors shrink-0 whitespace-nowrap"
+          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 rounded-full world-glass px-2.5 py-1.5 sm:px-3.5 sm:py-2 cursor-pointer hover:border-[#e7a95b]/60 transition-colors shrink-0 whitespace-nowrap"
         >
           <span className="w-2 h-2 rounded-full bg-[#e7a95b] shrink-0" />
           <span className="font-semibold text-xs sm:text-sm sm:hidden">Norton</span>
           <span className="font-semibold text-xs sm:text-sm hidden sm:inline">Nicolás Norton</span>
-          <span className="text-[11px] text-slate-300 hidden md:inline">
-            • WASD • Drag Camera • Scroll Zoom • H Horn • $50/hr
+          <span className="text-[11px] text-slate-300 hidden xl:inline">
+            • WASD Drive • V Camera • Drag Orbit • H Horn • $50/hr
           </span>
           {foundSecrets.length > 0 && (
             <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#e7a95b]/20 text-[#fbbf24] text-[10px] font-mono font-semibold">
@@ -248,16 +260,57 @@ export default function App() {
           )}
         </button>
 
-        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-          {/* Mobile Quick Zone Menu Toggle */}
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-2">
+          {/* Desktop 4-Mode Camera Selector */}
+          <div
+            role="group"
+            aria-label="Camera mode"
+            className="hidden lg:inline-flex items-center gap-0.5 rounded-full world-glass p-1"
+          >
+            <Camera className="w-3.5 h-3.5 text-[#e7a95b] mx-1.5 shrink-0" />
+            {CAMERA_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setCameraMode(m.id)}
+                title={`${m.label}: ${m.description}`}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                  cameraMode === m.id
+                    ? 'bg-[#e7a95b] text-[#0e1418]'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {m.shortLabel}
+              </button>
+            ))}
+          </div>
+
+          {/* Mobile/Tablet Quick Zone Menu Toggle */}
           <button
             type="button"
-            onClick={() => setMobileZonesOpen((v) => !v)}
-            className="md:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full world-glass text-xs font-medium cursor-pointer"
+            onClick={() => {
+              setMobileZonesOpen((v) => !v)
+              setMobileCamOpen(false)
+            }}
+            className="md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-full world-glass text-[11px] font-medium cursor-pointer"
             aria-expanded={mobileZonesOpen}
           >
             <Compass className="w-3.5 h-3.5 text-[#e7a95b]" />
             <span>Zones</span>
+          </button>
+
+          {/* Mobile/Tablet Camera Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileCamOpen((v) => !v)
+              setMobileZonesOpen(false)
+            }}
+            aria-label={`Camera mode (currently ${cameraMode})`}
+            aria-expanded={mobileCamOpen}
+            className="lg:hidden p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#e7a95b]" />
           </button>
 
           {/* Time-of-Day Preset Toggle */}
@@ -266,14 +319,14 @@ export default function App() {
             onClick={cycleTimeOfDay}
             title={`Lighting: ${TIME_LABELS[timeOfDay]}`}
             aria-label={`Switch lighting (currently ${TIME_LABELS[timeOfDay]})`}
-            className="p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
           >
             {timeOfDay === 'golden' ? (
-              <Sunset className="w-4 h-4 text-[#f59e0b]" />
+              <Sunset className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#f59e0b]" />
             ) : timeOfDay === 'day' ? (
-              <Sun className="w-4 h-4 text-[#fde047]" />
+              <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#fde047]" />
             ) : (
-              <Moon className="w-4 h-4 text-[#93c5fd]" />
+              <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#93c5fd]" />
             )}
           </button>
 
@@ -282,15 +335,19 @@ export default function App() {
             type="button"
             onClick={() => setMuted((m) => !m)}
             aria-label={muted ? 'Unmute rover audio' : 'Mute rover audio'}
-            className="p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-full world-glass hover:border-[#e7a95b]/60 cursor-pointer"
           >
-            {muted ? <VolumeX className="w-4 h-4 text-slate-300" /> : <Volume2 className="w-4 h-4 text-[#e7a95b]" />}
+            {muted ? (
+              <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-300" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#e7a95b]" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={openHtmlFallback}
-            className="px-3 py-1.5 rounded-full world-glass hover:border-white/30 text-xs font-medium cursor-pointer"
+            className="px-2 sm:px-3 py-1.5 rounded-full world-glass hover:border-white/30 text-[11px] sm:text-xs font-medium cursor-pointer"
           >
             HTML
           </button>
@@ -299,13 +356,37 @@ export default function App() {
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-label="Open settings"
-            className="p-2 sm:px-3.5 sm:py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5"
+            className="p-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-[#e7a95b] text-[#0e1418] text-xs font-semibold cursor-pointer hover:brightness-105 inline-flex items-center gap-1.5"
           >
             <Settings className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{paused ? 'Resume' : 'Settings'}</span>
           </button>
         </div>
       </header>
+
+      {/* Mobile Collapsible Camera Mode Drawer */}
+      {mobileCamOpen && (
+        <div className="lg:hidden fixed top-16 right-3 z-40 rounded-2xl world-glass p-2 grid grid-cols-2 gap-1.5 shadow-2xl w-56">
+          {CAMERA_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                setCameraMode(m.id)
+                setMobileCamOpen(false)
+              }}
+              className={`px-3 py-2 rounded-xl text-left text-xs font-medium cursor-pointer transition-colors ${
+                cameraMode === m.id ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/5 text-white hover:bg-white/10'
+              }`}
+            >
+              <div>{m.label}</div>
+              <div className={`text-[10px] ${cameraMode === m.id ? 'text-[#0e1418]/75' : 'text-slate-400'}`}>
+                {m.shortLabel}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Mobile Collapsible Zone Jump Drawer */}
       {mobileZonesOpen && (
@@ -391,10 +472,28 @@ export default function App() {
             World Controls &amp; Settings
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, <strong>Space</strong> to hop, <strong>H</strong> to honk. Drag anywhere to orbit camera, scroll to zoom, and press <strong>C</strong> (or double-click) to reset camera. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
+            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, <strong>Space</strong> to hop, <strong>H</strong> to honk, <strong>V</strong> to switch camera modes. Drag to orbit, scroll to zoom, and press <strong>C</strong> (or double-click) to reset. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
           </p>
 
           <div className="space-y-2.5 text-sm">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+              <span>Camera</span>
+              <div className="flex gap-1">
+                {CAMERA_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setCameraMode(m.id)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
+                      cameraMode === m.id ? 'bg-[#e7a95b] text-[#0e1418]' : 'bg-white/10 text-white'
+                    }`}
+                  >
+                    {m.shortLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5">
               <span>Lighting</span>
               <div className="flex gap-1">

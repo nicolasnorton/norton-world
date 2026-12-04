@@ -1,4 +1,17 @@
 export type TimeOfDay = 'golden' | 'day' | 'twilight'
+export type CameraMode = 'chase' | 'hood' | 'isometric' | 'cinematic'
+
+export const CAMERA_MODES: {
+  id: CameraMode
+  label: string
+  shortLabel: string
+  description: string
+}[] = [
+  { id: 'chase', label: 'Chase', shortLabel: 'Chase', description: 'Follows behind rover' },
+  { id: 'hood', label: 'Hood', shortLabel: 'Hood', description: 'Over-the-hood driver view' },
+  { id: 'isometric', label: 'Isometric', shortLabel: 'Iso', description: 'Classic diorama overview' },
+  { id: 'cinematic', label: 'Cinematic', shortLabel: 'Cine', description: 'Low sweeping hero angle' },
+]
 
 export interface ZoneDef {
   id: string
