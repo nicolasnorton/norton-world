@@ -1,6 +1,7 @@
 import { Camera, Car, Compass, MessageCircle, Moon, RotateCcw, Settings, Sun, Sunset, Volume2, VolumeX } from 'lucide-react'
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { HtmlFallback } from './components/HtmlFallback'
+import { IntroLoader } from './components/IntroLoader'
 import { Minimap } from './components/Minimap'
 import { VirtualJoystick } from './components/VirtualJoystick'
 import { ZoneDrawer } from './components/ZoneDrawer'
@@ -87,6 +88,8 @@ export default function App() {
     (window.location.pathname.startsWith('/html') || prefersReducedMotion)
 
   const [mode, setMode] = useState<'3d' | 'html'>(initialHtml ? 'html' : '3d')
+  const [sceneReady, setSceneReady] = useState(false)
+  const [introDone, setIntroDone] = useState(prefersReducedMotion || initialHtml)
   const [paused, setPaused] = useState(false)
   const [lowPower, setLowPower] = useState(false)
   const [muted, setMuted] = useState(true)
@@ -250,8 +253,17 @@ export default function App() {
           onCycleCameraMode={cycleCameraMode}
           onCycleCarModel={cycleCarModel}
           onSecretFound={handleSecretFound}
+          onSceneReady={() => setSceneReady(true)}
         />
       </Suspense>
+
+      {!introDone && (
+        <IntroLoader
+          ready={sceneReady}
+          onComplete={() => setIntroDone(true)}
+          onOpenHtml={openHtmlFallback}
+        />
+      )}
 
       {/* Easter Egg Discovery Toast */}
       {secretToast && (

@@ -20,16 +20,28 @@ function ProjectBillboard({
   timeOfDay: TimeOfDay
 }) {
   const billboardPos = useMemo(() => surfacePosition(project.billboardDir, 0), [project.billboardDir])
+  const billboardNormal = useMemo(
+    () => new THREE.Vector3(...project.billboardDir).normalize(),
+    [project.billboardDir]
+  )
   const billboardQuat = useMemo(
     () => facingQuaternion(project.billboardDir, project.billboardTargetDir),
     [project.billboardDir, project.billboardTargetDir]
   )
+  const frontWorldDir = useMemo(
+    () => new THREE.Vector3(0, 0, 1).applyQuaternion(billboardQuat).normalize(),
+    [billboardQuat]
+  )
+
+  const htmlBoxRef = useRef<HTMLDivElement>(null)
+  const tmpCamNormal = useMemo(() => new THREE.Vector3(), [])
+  const tmpToCam = useMemo(() => new THREE.Vector3(), [])
 
   const [isNear, setIsNear] = useState(() => {
     const dx = telemetryRef.current.x - billboardPos.x
     const dy = telemetryRef.current.y - billboardPos.y
     const dz = telemetryRef.current.z - billboardPos.z
-    return Math.hypot(dx, dy, dz) < 88
+    return Math.hypot(dx, dy, dz) < 36
   })
   const [interactive, setInteractive] = useState(false)
   const [manualLive, setManualLive] = useState(false)
@@ -64,18 +76,29 @@ function ProjectBillboard({
     }
   }, [fallbackTex])
 
-  // Throttled proximity check: mount HTML iframe overlay within 88m, exit interact mode past 42m
-  useFrame((_, delta) => {
-    checkTimerRef.current += delta
-    if (checkTimerRef.current < 0.25) return
-    checkTimerRef.current = 0
+  // Hide backfacing, far-side, or distant HTML overlays without unmounting portals (prevents Drei removeChild error & globe bleed-through)
+  useFrame((state, delta) => {
+    tmpCamNormal.copy(state.camera.position).normalize()
+    tmpToCam.copy(state.camera.position).sub(billboardPos)
+    const camDist = tmpToCam.length()
+    const frontDot = camDist > 0.01 ? frontWorldDir.dot(tmpToCam) / camDist : 1
+    const planetDot = billboardNormal.dot(tmpCamNormal)
 
-    const dist = Math.hypot(
+    const rovDist = Math.hypot(
       telemetryRef.current.x - billboardPos.x,
       telemetryRef.current.y - billboardPos.y,
       telemetryRef.current.z - billboardPos.z
     )
-    const shouldBeNear = dist < 88
+    const visibleHtml = frontDot > 0.12 && planetDot > 0.14 && rovDist < 38
+    if (htmlBoxRef.current) {
+      htmlBoxRef.current.style.display = visibleHtml ? 'flex' : 'none'
+    }
+
+    checkTimerRef.current += delta
+    if (checkTimerRef.current < 0.25) return
+    checkTimerRef.current = 0
+
+    const shouldBeNear = rovDist < 34 && planetDot > 0.18
     if (shouldBeNear !== isNear) {
       setIsNear(shouldBeNear)
       if (!shouldBeNear) {
@@ -84,7 +107,7 @@ function ProjectBillboard({
         setInteractive(false)
       }
     }
-    if (interactive && dist > 42) {
+    if (interactive && (rovDist > 28 || !visibleHtml)) {
       setInteractive(false)
     }
   })
@@ -174,24 +197,25 @@ function ProjectBillboard({
         />
       </mesh>
 
-      {/* Proximity-Mounted 3D HTML Showcase + Real Interactive Iframe */}
-      {isNear && (
-        <Html
-          transform
-          distanceFactor={3.5}
-          position={[0, 5.45, 0.288]}
-          zIndexRange={[8, 0]}
+      {/* Permanently Mounted Front-Culled 3D HTML Showcase (toggles display via ref to eliminate portal unmount crashes & bleed-through) */}
+      <Html
+        transform
+        distanceFactor={3.5}
+        position={[0, 5.45, 0.288]}
+        zIndexRange={[8, 0]}
+      >
+        <div
+          ref={htmlBoxRef}
+          style={{
+            width: 960,
+            height: 600,
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+            pointerEvents: 'none',
+            display: 'none',
+          }}
+          className="rounded-lg overflow-hidden bg-[#070b10] border border-white/20 shadow-2xl flex-col select-none"
         >
-          <div
-            style={{
-              width: 960,
-              height: 600,
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-              pointerEvents: 'none',
-            }}
-            className="rounded-lg overflow-hidden bg-[#070b10] border border-white/20 shadow-2xl flex flex-col select-none"
-          >
             {/* Billboard Browser Header (44px tall) */}
             <div
               style={{ height: 44, pointerEvents: 'auto' }}
@@ -308,8 +332,7 @@ function ProjectBillboard({
               )}
             </div>
           </div>
-        </Html>
-      )}
+      </Html>
     </group>
   )
 }

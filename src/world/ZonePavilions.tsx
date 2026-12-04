@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { ZONES } from '../data/worldData'
-import { facingQuaternion, latLonToDir } from './planetMath'
+import { PLANET_RADIUS, facingQuaternion, latLonToDir } from './planetMath'
 
 const NORTH_POLE_DIR = latLonToDir(90, 0)
 const COURTYARD_SOUTH_REF = latLonToDir(80, 90)
@@ -69,14 +69,20 @@ function ZoneActivationPad({
     ringRef.current.scale.set(pulse, pulse, 1)
   })
 
+  const theta = (radius * 0.88) / PLANET_RADIUS
+  const padRadius = PLANET_RADIUS + 0.032
+  const rimRadius = PLANET_RADIUS + 0.055
+  const ringY = rimRadius * Math.cos(theta) - PLANET_RADIUS
+  const ringMajorR = rimRadius * Math.sin(theta)
+
   return (
     <group>
-      <mesh position={[0, -0.45, 0]} receiveShadow>
-        <cylinderGeometry args={[radius * 0.72, radius * 0.77, 0.86, 36]} />
-        <meshStandardMaterial color={color} opacity={active ? 0.3 : 0.16} transparent roughness={0.5} />
+      <mesh position={[0, -PLANET_RADIUS, 0]} receiveShadow>
+        <sphereGeometry args={[padRadius, 36, 10, 0, Math.PI * 2, 0, theta]} />
+        <meshStandardMaterial color={color} opacity={active ? 0.28 : 0.14} transparent roughness={0.5} />
       </mesh>
-      <mesh ref={ringRef} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[radius * 0.68, radius * 0.73, 40]} />
+      <mesh ref={ringRef} position={[0, ringY, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[ringMajorR, 0.11, 10, 48]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
@@ -107,10 +113,10 @@ function LeadGenPavilion() {
   })
 
   return (
-    <group position={[0, 0, -4.5]}>
+    <group position={[0, -0.2, -4.5]}>
       {/* Dispatch Deck */}
-      <mesh castShadow receiveShadow position={[0, 0.25, 0]}>
-        <boxGeometry args={[5.4, 0.5, 3.6]} />
+      <mesh castShadow receiveShadow position={[0, 0.15, 0]}>
+        <boxGeometry args={[5.4, 0.72, 3.6]} />
         <meshStandardMaterial color="#1f2937" roughness={0.65} />
       </mesh>
       {/* Amber Roof Canopy */}
@@ -174,9 +180,9 @@ function CrmWorkshopPavilion() {
   })
 
   return (
-    <group position={[0, 0, -4.5]}>
-      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
-        <boxGeometry args={[6.8, 0.4, 3.4]} />
+    <group position={[0, -0.2, -4.5]}>
+      <mesh castShadow receiveShadow position={[0, 0.12, 0]}>
+        <boxGeometry args={[6.8, 0.65, 3.4]} />
         <meshStandardMaterial color="#1e293b" roughness={0.7} />
       </mesh>
       {/* 3 Pipeline Stage Arches: New, Qualified, Booked */}
@@ -231,7 +237,7 @@ function AdsBillboardPavilion() {
   useEffect(() => () => tex.dispose(), [tex])
 
   return (
-    <group position={[3.8, 0, -3.5]} rotation={[0, -Math.PI / 4, 0]}>
+    <group position={[3.8, -0.22, -3.5]} rotation={[0, -Math.PI / 4, 0]}>
       {/* Twin Support Pillars */}
       <mesh castShadow position={[-2.2, 1.9, 0]}>
         <cylinderGeometry args={[0.18, 0.22, 3.8, 10]} />
@@ -263,10 +269,10 @@ function AtelierGalleryPavilion() {
     { x: 3.2, z: -4.2, color: '#e7a95b' },
   ]
   return (
-    <group>
+    <group position={[0, -0.2, 0]}>
       {/* Curved Timber & Glass Gallery Canopy */}
-      <mesh castShadow receiveShadow position={[0, 0.18, -4.6]}>
-        <boxGeometry args={[8.6, 0.36, 3.2]} />
+      <mesh castShadow receiveShadow position={[0, 0.08, -4.6]}>
+        <boxGeometry args={[8.6, 0.68, 3.2]} />
         <meshStandardMaterial color="#27272a" roughness={0.65} />
       </mesh>
       <mesh castShadow position={[0, 3.3, -4.6]}>
@@ -322,9 +328,9 @@ function AiLabGeodesicPavilion() {
   })
 
   return (
-    <group position={[0, 0, -4.6]}>
-      <mesh castShadow receiveShadow position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[3.4, 3.7, 0.4, 24]} />
+    <group position={[0, -0.2, -4.6]}>
+      <mesh castShadow receiveShadow position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[3.4, 3.7, 0.68, 24]} />
         <meshStandardMaterial color="#1e1b4b" roughness={0.6} />
       </mesh>
       {/* Translucent Wireframe Geodesic Dome */}
@@ -441,6 +447,52 @@ function ContactDockLighthouseAndBoat() {
   )
 }
 
+function ZoneWaypointBadge({
+  zone,
+  isActive,
+  onSelectZone,
+}: {
+  zone: (typeof ZONES)[number]
+  isActive: boolean
+  onSelectZone: (zoneId: string) => void
+}) {
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const zoneDir = useMemo(() => new THREE.Vector3(...zone.dir).normalize(), [zone.dir])
+  const zonePos = useMemo(() => new THREE.Vector3(...zone.position), [zone.position])
+  const tmpCamDir = useMemo(() => new THREE.Vector3(), [])
+
+  useFrame((state) => {
+    const el = btnRef.current
+    if (!el) return
+    if (isActive || zone.id === 'courtyard') {
+      el.style.display = 'none'
+      return
+    }
+    tmpCamDir.copy(state.camera.position).normalize()
+    const frontHemisphere = tmpCamDir.dot(zoneDir) > 0.25
+    const camDist = state.camera.position.distanceTo(zonePos)
+    const show = frontHemisphere && camDist > 12 && camDist < 55
+    el.style.display = show ? 'flex' : 'none'
+  })
+
+  if (zone.id === 'courtyard') return null
+
+  return (
+    <Html position={[0, 4.4, -3.5]} center distanceFactor={20} zIndexRange={[10, 0]}>
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={() => onSelectZone(zone.id)}
+        style={{ display: 'none' }}
+        className="px-3 py-1.5 rounded-full bg-[#0e1418]/88 border border-white/20 text-white text-[11px] font-medium whitespace-nowrap shadow-xl backdrop-blur-md hover:border-[#e7a95b] transition-colors cursor-pointer items-center gap-1.5"
+      >
+        <span className="w-2 h-2 rounded-full" style={{ background: zone.color }} />
+        <span>{zone.name}</span>
+      </button>
+    </Html>
+  )
+}
+
 export function ZonePavilions({
   activeZoneId,
   onSelectZone,
@@ -504,19 +556,8 @@ export function ZonePavilions({
             {zone.id === 'ailab' && <AiLabGeodesicPavilion />}
             {zone.id === 'dock' && <ContactDockLighthouseAndBoat />}
 
-            {/* Compact Clickable Floating Waypoint Badge (hidden when currently active) */}
-            {zone.id !== 'courtyard' && !isActive && (
-              <Html position={[0, 4.4, -3.5]} center distanceFactor={20} zIndexRange={[10, 0]}>
-                <button
-                  type="button"
-                  onClick={() => onSelectZone(zone.id)}
-                  className="px-3 py-1.5 rounded-full bg-[#0e1418]/88 border border-white/20 text-white text-[11px] font-medium whitespace-nowrap shadow-xl backdrop-blur-md hover:border-[#e7a95b] transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  <span className="w-2 h-2 rounded-full" style={{ background: zone.color }} />
-                  <span>{zone.name}</span>
-                </button>
-              </Html>
-            )}
+            {/* Front-Hemisphere Culled Clickable Waypoint Badge */}
+            <ZoneWaypointBadge zone={zone} isActive={isActive} onSelectZone={onSelectZone} />
           </group>
         )
       })}

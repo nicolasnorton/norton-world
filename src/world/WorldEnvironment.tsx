@@ -174,16 +174,16 @@ function OrbitingPlanetClouds({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
   const clouds = useMemo(() => {
     const specs: [number, number, number, number][] = [
-      [68, -35, PLANET_RADIUS + 11, 1.05],
-      [62, 130, PLANET_RADIUS + 13, 1.15],
-      [25, -140, PLANET_RADIUS + 12, 1.1],
-      [22, 48, PLANET_RADIUS + 14, 1.25],
-      [18, -50, PLANET_RADIUS + 11, 1.05],
-      [-28, 120, PLANET_RADIUS + 13, 1.15],
-      [-22, -25, PLANET_RADIUS + 12, 1.1],
-      [-45, 220, PLANET_RADIUS + 14, 1.2],
-      [-65, -110, PLANET_RADIUS + 12, 1.05],
-      [42, 70, PLANET_RADIUS + 13, 1.1],
+      [68, -35, PLANET_RADIUS + 16, 0.8],
+      [62, 130, PLANET_RADIUS + 18, 0.9],
+      [25, -140, PLANET_RADIUS + 17, 0.85],
+      [22, 48, PLANET_RADIUS + 20, 0.95],
+      [18, -50, PLANET_RADIUS + 16, 0.8],
+      [-28, 120, PLANET_RADIUS + 18, 0.88],
+      [-22, -25, PLANET_RADIUS + 17, 0.84],
+      [-45, 220, PLANET_RADIUS + 19, 0.92],
+      [-65, -110, PLANET_RADIUS + 17, 0.8],
+      [42, 70, PLANET_RADIUS + 18, 0.85],
     ]
     return specs.map(([lat, lon, r, scale]) => {
       const dir = latLonToDir(lat, lon)

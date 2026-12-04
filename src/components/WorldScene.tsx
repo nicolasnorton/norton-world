@@ -31,6 +31,7 @@ interface WorldSceneProps {
   onCycleCameraMode: () => void
   onCycleCarModel: () => void
   onSecretFound: (id: string, title: string) => void
+  onSceneReady?: () => void
 }
 
 export function WorldScene({
@@ -53,6 +54,7 @@ export function WorldScene({
   onCycleCameraMode,
   onCycleCarModel,
   onSecretFound,
+  onSceneReady,
 }: WorldSceneProps) {
   return (
     <Canvas
@@ -62,6 +64,11 @@ export function WorldScene({
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
+      }}
+      onCreated={() => {
+        if (onSceneReady) {
+          requestAnimationFrame(() => onSceneReady())
+        }
       }}
       camera={{ position: [0, 68, 16], fov: 48, near: 0.3, far: 900 }}
       className="w-full h-full"

@@ -379,21 +379,26 @@ export function PlayerRover({
     }
   }, [gl.domElement])
 
-  // Teleport handler (teleports smoothly onto target hemisphere)
+  // Teleport handler (lands slightly on the Courtyard approach side facing INTO the open pavilion front)
   useEffect(() => {
     if (!teleportTarget) return
     const targetDir = new THREE.Vector3(...teleportTarget).normalize()
-    upRef.current.copy(targetDir)
-
-    // Aim tangent forward toward North Pole (or South fallback when already at North Pole)
     const north = new THREE.Vector3(0, 1, 0)
-    const tangent = north.clone().addScaledVector(targetDir, -north.dot(targetDir))
-    if (tangent.lengthSq() < 1e-4) {
-      tangent.set(0, 0, -1).addScaledVector(targetDir, -targetDir.z * -1)
+    const isCourtyard = targetDir.y > 0.98
+
+    if (isCourtyard) {
+      upRef.current.copy(latLonToDir(85.5, 90))
+      fwdRef.current.set(0, 0, -1)
+      fwdRef.current.addScaledVector(upRef.current, -fwdRef.current.dot(upRef.current)).normalize()
+    } else {
+      // Spawn slightly inland toward North Pole (+Z local open front) and face South toward the pavilion landmark
+      upRef.current.copy(targetDir).lerp(north, 0.1).normalize()
+      const tangent = north.clone().addScaledVector(upRef.current, -north.dot(upRef.current))
+      if (tangent.lengthSq() < 1e-4) tangent.set(0, 0, -1)
+      fwdRef.current.copy(tangent).negate().normalize()
     }
-    fwdRef.current.copy(tangent).normalize()
     velRef.current.set(0, 0, 0)
-    altitudeRef.current = 0.35
+    altitudeRef.current = 0.25
     radialVelRef.current = 0
     orbitYawOffsetRef.current = 0
     orbitPitchOffsetRef.current = 0

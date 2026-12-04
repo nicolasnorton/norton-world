@@ -371,10 +371,10 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
 
     const isClearOfPathsAndFeatures = (dir: THREE.Vector3, minZoneRad: number) => {
       if (zoneDirs.some((zd) => dir.angleTo(zd) < minZoneRad)) return false
-      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.15)) return false
-      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.12)) return false
-      if (minAngularDistanceToBridge(dir) < 0.09) return false
-      if (roadPairs.some(([a, b]) => minAngularDistanceToSegment(dir, a, b) < 0.075)) return false
+      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.26)) return false
+      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.14)) return false
+      if (minAngularDistanceToBridge(dir) < 0.1) return false
+      if (roadPairs.some(([a, b]) => minAngularDistanceToSegment(dir, a, b) < 0.085)) return false
       return true
     }
 
@@ -387,8 +387,8 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       const s = Math.sqrt(1 - u * u)
       const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
       if (!isOnLand(dir, -0.09)) continue
-      if (!isClearOfPathsAndFeatures(dir, 0.2)) continue
-      if (tOut.some((t) => dir.angleTo(t.dir) < 0.085)) continue
+      if (!isClearOfPathsAndFeatures(dir, 0.26)) continue
+      if (tOut.some((t) => dir.angleTo(t.dir) < 0.09)) continue
       tOut.push({ dir, s: 0.95 + rand() * 0.35 })
     }
 
@@ -402,8 +402,10 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
       const dir = new THREE.Vector3(s * Math.cos(theta), u, s * Math.sin(theta)).normalize()
       const edge = continentSignedAngle(dir)
       if (edge < -0.07 || edge > 0.02) continue
-      if (minAngularDistanceToBridge(dir) < 0.09) continue
-      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.11)) continue
+      if (zoneDirs.some((zd) => dir.angleTo(zd) < 0.24)) continue
+      if (billboardDirs.some((bd) => dir.angleTo(bd) < 0.2)) continue
+      if (minAngularDistanceToBridge(dir) < 0.1) continue
+      if (landmarkDirs.some((ld) => dir.angleTo(ld) < 0.13)) continue
       rOut.push({ dir, s: 1.3 + rand() * 0.9, rot: rand() * Math.PI * 2 })
     }
 
@@ -448,10 +450,15 @@ export function IslandTerrain({ timeOfDay }: { timeOfDay: TimeOfDay }) {
           <planeGeometry args={[3.6, 3.6]} />
           <meshBasicMaterial map={compassTex} transparent opacity={0.84} depthWrite={false} />
         </mesh>
-        <mesh position={[0, PLANET_RADIUS + 0.06, 2.0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[3.8, 0.95]} />
-          <meshBasicMaterial map={plazaHintTex} transparent depthWrite={false} />
-        </mesh>
+        <group
+          position={surfacePosition(latLonToDir(87, 90), 0.065)}
+          quaternion={surfaceQuaternion(latLonToDir(87, 90), 0)}
+        >
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[3.6, 0.9]} />
+            <meshBasicMaterial map={plazaHintTex} transparent depthWrite={false} />
+          </mesh>
+        </group>
       </group>
 
       {/* Curved Great-Circle Stone Roads */}
