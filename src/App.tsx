@@ -472,7 +472,7 @@ export default function App() {
             World Controls &amp; Settings
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, <strong>Space</strong> to hop, <strong>H</strong> to honk, <strong>V</strong> to switch camera modes. Drag to orbit, scroll to zoom, and press <strong>C</strong> (or double-click) to reset. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
+            Desktop: Drive with <strong>WASD / Arrows</strong>, hold <strong>Shift</strong> to boost, tap or hold <strong>Space</strong> to jump, <strong>H</strong> to honk, <strong>V</strong> to switch camera modes. Drag to orbit, scroll to zoom, and press <strong>C</strong> (or double-click) to reset. Mobile: Use the thumbstick, <strong>Hop</strong> &amp; <strong>Boost</strong> buttons, or tap the radar map.
           </p>
 
           <div className="space-y-2.5 text-sm">

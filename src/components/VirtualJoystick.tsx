@@ -96,16 +96,23 @@ export function VirtualJoystick({
         />
       </div>
 
-      {/* Compact Hop Button Beside Boost (Mobile / Tablet) */}
+      {/* Variable-Height Jump Button Beside Boost (Mobile / Tablet) */}
       <button
         type="button"
-        aria-label="Hop rover"
-        onPointerDown={() => {
+        aria-label="Jump rover"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
           hopTriggerRef.current = true
           setHopping(true)
         }}
-        onPointerUp={() => setHopping(false)}
-        onPointerCancel={() => setHopping(false)}
+        onPointerUp={() => {
+          hopTriggerRef.current = false
+          setHopping(false)
+        }}
+        onPointerCancel={() => {
+          hopTriggerRef.current = false
+          setHopping(false)
+        }}
         style={{ touchAction: 'none' }}
         className={`md:hidden fixed bottom-7 right-[88px] z-30 w-14 h-14 rounded-full flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider uppercase select-none backdrop-blur-md shadow-2xl transition-all ${
           hopping

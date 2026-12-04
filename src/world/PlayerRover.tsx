@@ -204,6 +204,12 @@ export function PlayerRover({
   const dustCursor = useRef(0)
   const dustCooldown = useRef(0)
   const hopCooldown = useRef(0)
+  const coyoteTimerRef = useRef(0)
+  const jumpBufferedRef = useRef(0)
+  const jumpSustainRef = useRef(0)
+  const jumpCutAppliedRef = useRef(false)
+  const prevStepVelYRef = useRef(0)
+  const prevHopHeldRef = useRef(false)
   const dummy = useRef(new THREE.Object3D())
 
   const keys = useRef<Record<string, boolean>>({})
@@ -297,6 +303,12 @@ export function PlayerRover({
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
         return
       }
+      if (e.code === 'Space' && !paused) {
+        e.preventDefault()
+        if (!e.repeat) {
+          jumpBufferedRef.current = 0.14
+        }
+      }
       keys.current[e.code] = true
       if (e.code === 'KeyR' && bodyRef.current && !paused) {
         bodyRef.current.setTranslation({ x: 0, y: 1.5, z: 4.5 }, true)
@@ -353,13 +365,21 @@ export function PlayerRover({
 
     const dt = Math.min(delta, 0.05)
     hopCooldown.current = Math.max(0, hopCooldown.current - dt)
+    coyoteTimerRef.current = Math.max(0, coyoteTimerRef.current - dt)
+    jumpBufferedRef.current = Math.max(0, jumpBufferedRef.current - dt)
     let isBoosting = false
     let isBraking = false
     let isDriving = false
     let turnDelta = 0
 
-    const pos = body.translation()
     const vel = body.linvel()
+    const accelY = dt > 0.0005 ? (vel.y - prevStepVelYRef.current) / dt : 0
+    prevStepVelYRef.current = vel.y
+
+    // Grounded if vertical acceleration shows normal-force support (works on hills, bridges, ramps)
+    if (hopCooldown.current <= 0 && Math.abs(vel.y) < 3.2 && accelY > -10.5) {
+      coyoteTimerRef.current = 0.12
+    }
 
     if (!paused) {
       const touchX = touchInputRef.current.x
@@ -377,16 +397,42 @@ export function PlayerRover({
         boostRef.current ||
         Boolean(keys.current['ShiftLeft'] || keys.current['ShiftRight'])
 
-      const wantsHop = Boolean(keys.current['Space'] || hopTriggerRef?.current)
-      if (hopTriggerRef) hopTriggerRef.current = false
-      if (wantsHop && hopCooldown.current <= 0 && Math.abs(vel.y) < 1.2 && pos.y < 1.8) {
-        hopCooldown.current = 0.55
-        bounceVelRef.current = 1.6
-        body.setLinvel({ x: vel.x, y: 8.6, z: vel.z }, true)
+      const hopHeld = Boolean(keys.current['Space'] || hopTriggerRef?.current)
+      const hopJustPressed = hopHeld && !prevHopHeldRef.current
+      const hopJustReleased = !hopHeld && prevHopHeldRef.current
+      prevHopHeldRef.current = hopHeld
+
+      if (hopJustPressed) {
+        jumpBufferedRef.current = 0.14
+      }
+
+      // Compute variable-height jump vertical velocity first so horizontal updates preserve nextVelY
+      let nextVelY = vel.y
+
+      if (jumpBufferedRef.current > 0 && coyoteTimerRef.current > 0 && hopCooldown.current <= 0) {
+        hopCooldown.current = 0.25
+        coyoteTimerRef.current = 0
+        jumpBufferedRef.current = 0
+        jumpSustainRef.current = 0.34
+        jumpCutAppliedRef.current = false
+        bounceVelRef.current = 2.2
+        nextVelY = 12.8
+      } else if (hopHeld && jumpSustainRef.current > 0 && nextVelY > 0) {
+        // Long press extends upward hang-time & peak height (~6m vs ~2m short tap)
+        const sustainSlice = Math.min(dt, jumpSustainRef.current)
+        jumpSustainRef.current -= sustainSlice
+        nextVelY += 13.5 * sustainSlice
+      } else if (hopJustReleased && nextVelY > 4.4 && !jumpCutAppliedRef.current) {
+        // Short press cuts residual upward momentum immediately upon Space release
+        jumpSustainRef.current = 0
+        jumpCutAppliedRef.current = true
+        nextVelY = Math.min(nextVelY * 0.48, 5.4)
       }
 
       const maxSpeed = isBoosting ? 29.0 : 18.0
       const horizNow = Math.hypot(vel.x, vel.z)
+      let nextVx = vel.x
+      let nextVz = vel.z
 
       if (cameraMode === 'isometric' || touchLen > 0.08) {
         // Screen/camera-relative directional controls for Isometric diorama & Mobile thumbstick
@@ -414,9 +460,8 @@ export function PlayerRover({
           const nz = -inX * sinY + inZ * cosY
 
           const targetSpeed = maxSpeed * clampedMag
-          const vx = THREE.MathUtils.lerp(vel.x, nx * targetSpeed, Math.min(1, dt * 8.5))
-          const vz = THREE.MathUtils.lerp(vel.z, nz * targetSpeed, Math.min(1, dt * 8.5))
-          body.setLinvel({ x: vx, y: vel.y, z: vz }, true)
+          nextVx = THREE.MathUtils.lerp(vel.x, nx * targetSpeed, Math.min(1, dt * 8.5))
+          nextVz = THREE.MathUtils.lerp(vel.z, nz * targetSpeed, Math.min(1, dt * 8.5))
 
           const targetYaw = Math.atan2(nx, nz)
           let diff = targetYaw - yawRef.current
@@ -427,7 +472,8 @@ export function PlayerRover({
         } else {
           isBraking = horizNow > 1.2
           const damp = Math.exp(-6.5 * dt)
-          body.setLinvel({ x: vel.x * damp, y: vel.y, z: vel.z * damp }, true)
+          nextVx = vel.x * damp
+          nextVz = vel.z * damp
         }
       } else {
         // Natural car steering in Chase, Hood, and Cinematic modes
@@ -451,27 +497,29 @@ export function PlayerRover({
               : kbThrottle < 0
                 ? -maxSpeed * 0.62
                 : maxSpeed * 0.46
-          const vx = THREE.MathUtils.lerp(vel.x, fwdX * signedTarget, Math.min(1, dt * 7.6))
-          const vz = THREE.MathUtils.lerp(vel.z, fwdZ * signedTarget, Math.min(1, dt * 7.6))
-          body.setLinvel({ x: vx, y: vel.y, z: vz }, true)
+          nextVx = THREE.MathUtils.lerp(vel.x, fwdX * signedTarget, Math.min(1, dt * 7.6))
+          nextVz = THREE.MathUtils.lerp(vel.z, fwdZ * signedTarget, Math.min(1, dt * 7.6))
           if (kbThrottle < 0 && vel.x * fwdX + vel.z * fwdZ > 1.2) {
             isBraking = true
           }
         } else {
           isBraking = horizNow > 1.2
           const damp = Math.exp(-6.5 * dt)
-          body.setLinvel({ x: vel.x * damp, y: vel.y, z: vel.z * damp }, true)
+          nextVx = vel.x * damp
+          nextVz = vel.z * damp
         }
       }
+
+      body.setLinvel({ x: nextVx, y: nextVelY, z: nextVz }, true)
     }
 
     const curPos = body.translation()
     const curVel = body.linvel()
     const horizSpeed = Math.hypot(curVel.x, curVel.z)
 
-    // Landing suspension squash/bounce
-    if (curVel.y - prevVelYRef.current > 4.2 && curPos.y < 1.2) {
-      bounceVelRef.current = -2.2
+    // Landing suspension squash/bounce (works on ground and bridges)
+    if (curVel.y - prevVelYRef.current > 4.2 && Math.abs(curVel.y) < 3.5) {
+      bounceVelRef.current = -2.6
     }
     prevVelYRef.current = curVel.y
     bounceVelRef.current += -bounceYRef.current * 42 * dt
