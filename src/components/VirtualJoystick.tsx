@@ -43,8 +43,8 @@ export function VirtualJoystick({
       touchInputRef.current = { x: 0, y: 0 }
     } else {
       touchInputRef.current = {
-        x: (kx / maxRadius),
-        y: (ky / maxRadius),
+        x: kx / maxRadius,
+        y: -(ky / maxRadius),
       }
     }
   }
