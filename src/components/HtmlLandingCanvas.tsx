@@ -103,8 +103,8 @@ function MiniPlanetOrb({
     const dCol = new Float32Array(dustCount * 3)
     const palette =
       theme === 'light'
-        ? [new THREE.Color('#c87917'), new THREE.Color('#0f766e'), new THREE.Color('#2563eb')]
-        : [new THREE.Color('#fbbf24'), new THREE.Color('#2dd4bf'), new THREE.Color('#e0f2fe')]
+        ? [new THREE.Color('#1D4ED8'), new THREE.Color('#059669'), new THREE.Color('#2563EB')]
+        : [new THREE.Color('#2563EB'), new THREE.Color('#10B981'), new THREE.Color('#F8FAFC')]
 
     for (let i = 0; i < dustCount; i++) {
       const s1 = Math.sin(i * 12.9898 + 0.5) * 43758.5453
@@ -215,8 +215,8 @@ function MiniPlanetOrb({
     }
   })
 
-  const ringOpacity = theme === 'light' ? 0.5 : 0.36
-  const atmoColor = theme === 'light' ? '#38bdf8' : '#fbbf24'
+  const ringOpacity = theme === 'light' ? 0.5 : 0.42
+  const atmoColor = theme === 'light' ? '#1D4ED8' : '#2563EB'
   const particleBlending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending
 
   return (
@@ -268,11 +268,11 @@ function MiniPlanetOrb({
         {/* Dual Orbital Calibration Rings */}
         <mesh ref={orbitRing1} rotation={[1.15, 0.25, 0]}>
           <torusGeometry args={[1.98, 0.015, 8, 84]} />
-          <meshStandardMaterial color="#e7a95b" metalness={0.75} roughness={0.25} transparent opacity={ringOpacity} />
+          <meshStandardMaterial color="#2563EB" metalness={0.75} roughness={0.25} transparent opacity={ringOpacity} />
         </mesh>
         <mesh ref={orbitRing2} rotation={[-0.65, 0.5, 0.4]}>
           <torusGeometry args={[2.14, 0.012, 8, 92]} />
-          <meshStandardMaterial color="#0d9488" metalness={0.75} roughness={0.25} transparent opacity={ringOpacity * 0.85} />
+          <meshStandardMaterial color="#10B981" metalness={0.75} roughness={0.25} transparent opacity={ringOpacity * 0.85} />
         </mesh>
 
         {/* Orbital Stardust Halo */}

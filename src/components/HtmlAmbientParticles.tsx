@@ -64,14 +64,14 @@ function AmbientParticleLayers({
     const fBase = new Float32Array(fineCount * 3)
 
     const lightFine = [
-      new THREE.Color('#c87917'),
-      new THREE.Color('#0f766e'),
-      new THREE.Color('#3b82f6'),
+      new THREE.Color('#1D4ED8'),
+      new THREE.Color('#059669'),
+      new THREE.Color('#2563EB'),
     ]
     const darkFine = [
-      new THREE.Color('#e7a95b'),
-      new THREE.Color('#2dd4bf'),
-      new THREE.Color('#93c5fd'),
+      new THREE.Color('#2563EB'),
+      new THREE.Color('#10B981'),
+      new THREE.Color('#F8FAFC'),
     ]
     const fPalette = theme === 'light' ? lightFine : darkFine
 
@@ -111,8 +111,8 @@ function AmbientParticleLayers({
     const mBase = new Float32Array(moteCount * 3)
     const mPalette =
       theme === 'light'
-        ? [new THREE.Color('#d97706'), new THREE.Color('#0d9488')]
-        : [new THREE.Color('#fbbf24'), new THREE.Color('#2dd4bf')]
+        ? [new THREE.Color('#1D4ED8'), new THREE.Color('#059669')]
+        : [new THREE.Color('#2563EB'), new THREE.Color('#10B981')]
 
     for (let i = 0; i < moteCount; i++) {
       const s1 = Math.sin(i * 29.17 + 2.1) * 28411.73

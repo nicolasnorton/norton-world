@@ -1,69 +1,105 @@
+import { useId } from 'react'
+
 interface NortonLogoProps {
   compact?: boolean
   size?: 'sm' | 'md' | 'lg'
-  tone?: 'auto' | 'light'
+  tone?: 'auto' | 'light' | 'dark'
+  showWordmark?: boolean
 }
 
 /**
- * Geometric monogram + wordmark: a razor-sharp architectural N cut by a tilted
- * orbital trajectory referencing the drivable 3D planet.
+ * 01 // The Procedural Wireframe:
+ * 45-degree NN vector geometry with terminal & vertex nodes.
  */
-export function NortonLogo({ compact = false, size = 'md', tone = 'auto' }: NortonLogoProps) {
-  const iconDim = size === 'lg' ? 36 : size === 'sm' ? 22 : 28
+export function NortonLogo({
+  compact = false,
+  size = 'md',
+  tone = 'auto',
+  showWordmark = true,
+}: NortonLogoProps) {
+  const gradId = useId()
+  const iconWidth = size === 'lg' ? 54 : size === 'sm' ? 30 : 38
+  const iconHeight = Math.round((iconWidth * 80) / 120)
+
   const textSize =
-    size === 'lg' ? 'text-xl sm:text-2xl' : size === 'sm' ? 'text-xs sm:text-sm' : 'text-base sm:text-[17px]'
-  const colorStyle = tone === 'light' ? { color: '#f6f4ef' } : undefined
+    size === 'lg'
+      ? 'text-[17px] sm:text-[19px]'
+      : size === 'sm'
+        ? 'text-[12px] sm:text-[13px]'
+        : 'text-[14px] sm:text-[15px]'
+
+  const isForceDarkSurface = tone === 'light' || tone === 'dark'
+  const textColor = isForceDarkSurface ? '#F8FAFC' : 'var(--ink-primary, #F8FAFC)'
 
   return (
-    <span className="inline-flex items-center gap-2.5 select-none" style={colorStyle}>
+    <span className="inline-flex items-center gap-2.5 select-none" style={{ color: textColor }}>
       <svg
-        width={iconDim}
-        height={iconDim}
-        viewBox="0 0 32 32"
+        width={iconWidth}
+        height={iconHeight}
+        viewBox="0 0 120 80"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
         className="shrink-0"
       >
-        {/* Outer architectural square container */}
-        <rect
-          x="1.25"
-          y="1.25"
-          width="29.5"
-          height="29.5"
-          rx="8"
-          fill={tone === 'light' ? '#0e1622' : 'var(--logo-bg, #0e1622)'}
-          stroke={tone === 'light' ? 'rgba(255,255,255,0.18)' : 'var(--logo-stroke, rgba(255,255,255,0.18))'}
-          strokeWidth="1.25"
-        />
-        {/* Crisp geometric N strokes */}
+        <defs>
+          <linearGradient
+            id={gradId}
+            x1="16"
+            y1="64"
+            x2="104"
+            y2="16"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="var(--accent-luminous, #2563EB)" />
+            <stop offset="50%" stopColor="#16A394" />
+            <stop offset="100%" stopColor="var(--accent-signal, #10B981)" />
+          </linearGradient>
+        </defs>
         <path
-          d="M9.5 22.5V9.5L22.5 22.5V9.5"
-          stroke={tone === 'light' ? '#f6f4ef' : 'var(--logo-fg, #f6f4ef)'}
-          strokeWidth="2.5"
+          d="M16 64V16L56 56V16"
+          stroke={`url(#${gradId})`}
+          strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Equatorial orbital trajectory arc */}
         <path
-          d="M4.5 19.5C9.8 14.8 21.8 12.6 27.5 13.8"
-          stroke="#e7a95b"
-          strokeWidth="1.8"
+          d="M64 64V24L104 64V16"
+          stroke={`url(#${gradId})`}
+          strokeWidth="5"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        {/* Orbital node */}
-        <circle cx="24.2" cy="13.4" r="1.85" fill="#34d399" />
+        <circle cx="16" cy="64" r="4.5" fill="var(--accent-luminous, #2563EB)" />
+        <circle cx="56" cy="16" r="4.5" fill="#1D8FE1" />
+        <circle cx="64" cy="64" r="4.5" fill="#16A394" />
+        <circle cx="104" cy="16" r="4.5" fill="var(--accent-signal, #10B981)" />
       </svg>
 
-      {compact ? (
-        <>
-          <span className={`font-semibold tracking-[-0.03em] sm:hidden ${textSize}`}>norton</span>
-          <span className={`font-semibold tracking-[-0.03em] hidden sm:inline ${textSize}`}>
-            nicolás norton
+      {showWordmark && (
+        compact ? (
+          <>
+            <span
+              className={`font-semibold uppercase tracking-[0.14em] leading-none sm:hidden ${textSize}`}
+              style={{ fontFamily: 'var(--font-sans)' }}
+            >
+              NORTON
+            </span>
+            <span
+              className={`font-semibold uppercase tracking-[0.14em] leading-none hidden sm:inline ${textSize}`}
+              style={{ fontFamily: 'var(--font-sans)' }}
+            >
+              NICOLAS NORTON
+            </span>
+          </>
+        ) : (
+          <span
+            className={`font-semibold uppercase tracking-[0.14em] leading-none ${textSize}`}
+            style={{ fontFamily: 'var(--font-sans)' }}
+          >
+            NICOLAS NORTON
           </span>
-        </>
-      ) : (
-        <span className={`font-semibold tracking-[-0.03em] ${textSize}`}>nicolás norton</span>
+        )
       )}
     </span>
   )

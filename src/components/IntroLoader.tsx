@@ -8,10 +8,10 @@ interface IntroLoaderProps {
 }
 
 const STAGES = [
-  'Igniting planet core…',
-  'Sculpting continents & oceans…',
-  'Syncing live project billboards…',
-  'Ready for launch',
+  '01 // INITIALIZING_PLANET_CORE',
+  '02 // SCULPTING_TERRAIN_&_OCEANS',
+  '03 // SYNCING_LIVE_PROJECT_NODES',
+  '04 // TELEMETRY_ONLINE',
 ]
 
 export function IntroLoader({ ready, onComplete, onOpenHtml }: IntroLoaderProps) {
@@ -26,7 +26,6 @@ export function IntroLoader({ ready, onComplete, onOpenHtml }: IntroLoaderProps)
         if (ready) {
           return prev >= 100 ? 100 : Math.min(100, prev + 12)
         }
-        // Smooth asymptotic climb up to 88% while waiting for Three.js canvas readiness
         const target = Math.min(88, 18 + Math.round((elapsed / 1400) * 70))
         return Math.max(prev, target)
       })
@@ -51,83 +50,103 @@ export function IntroLoader({ ready, onComplete, onOpenHtml }: IntroLoaderProps)
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#060b12] text-white px-6 transition-all duration-500 ease-out ${
-        fadingOut ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090A0F] text-[#F8FAFC] px-6 transition-all duration-500 ease-out ${
+        fadingOut ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
       }`}
+      style={{ fontFamily: 'var(--font-sans)' }}
     >
-      {/* Subtle Cosmic Radial Atmosphere */}
+      {/* Procedural Hairline Coordinate Dot-Grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(30, 34, 48, 0.75) 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
+      />
+
+      {/* Subtle Telemetry Radial Glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 42%, rgba(231, 169, 91, 0.14) 0%, rgba(56, 189, 248, 0.08) 32%, rgba(6, 11, 18, 0) 68%)',
+            'radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.14) 0%, rgba(16, 185, 129, 0.08) 32%, rgba(9, 10, 15, 0) 68%)',
         }}
       />
 
-      {/* Orbiting Miniature Planet Emblem */}
-      <div className="relative w-36 h-36 sm:w-44 sm:h-44 mb-8 flex items-center justify-center">
-        {/* Outer Orbit Ring 1 (Amber satellite) */}
-        <div
-          className="absolute inset-0 rounded-full border border-[#e7a95b]/30 animate-[spin_9s_linear_infinite]"
-          aria-hidden="true"
-        >
-          <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#e7a95b] shadow-[0_0_14px_#e7a95b]" />
-        </div>
+      {/* Standalone NN Procedural Wireframe Emblem */}
+      <div className="relative mb-8 flex items-center justify-center">
+        <div className="relative w-32 h-24 sm:w-40 sm:h-28 rounded-[14px] bg-[#11131C] border border-[#1E2230] flex items-center justify-center overflow-hidden">
+          {/* Corner calibration ticks */}
+          <span className="absolute top-1.5 left-1.5 w-1.5 h-1.5 border-t border-l border-[#2563EB]/70" />
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 border-t border-r border-[#10B981]/70" />
+          <span className="absolute bottom-1.5 left-1.5 w-1.5 h-1.5 border-b border-l border-[#2563EB]/70" />
+          <span className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 border-b border-r border-[#10B981]/70" />
 
-        {/* Tilted Orbit Ring 2 (Emerald satellite) */}
-        <div
-          className="absolute inset-3 rounded-full border border-emerald-400/25 animate-[spin_6s_linear_infinite_reverse]"
-          aria-hidden="true"
-        >
-          <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
-        </div>
-
-        {/* Inner Pulsing Glow Core */}
-        <div
-          className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden shadow-[0_0_45px_rgba(231,169,91,0.35)] border border-white/15"
-          style={{
-            background:
-              'radial-gradient(circle at 32% 28%, #fde68a 0%, #578b45 36%, #1c6b72 68%, #092032 100%)',
-          }}
-        >
-          {/* Rotating Cloud/Meridian Sweep */}
-          <div
-            className="absolute inset-0 opacity-45 animate-[spin_14s_linear_infinite]"
-            style={{
-              background:
-                'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.28) 55deg, transparent 140deg, rgba(52,211,153,0.2) 240deg, transparent 360deg)',
-            }}
-          />
-          <div className="absolute inset-0 rounded-full shadow-[inset_-10px_-12px_20px_rgba(0,0,0,0.55)]" />
+          <svg
+            viewBox="0 0 120 80"
+            className="w-24 h-16 sm:w-28 sm:h-20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="intro-nn-grad" x1="16" y1="64" x2="104" y2="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#2563EB" />
+                <stop offset="50%" stopColor="#16A394" />
+                <stop offset="100%" stopColor="#10B981" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M16 64V16L56 56V16"
+              stroke="url(#intro-nn-grad)"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M64 64V24L104 64V16"
+              stroke="url(#intro-nn-grad)"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="16" cy="64" r="4.5" fill="#2563EB" className="animate-pulse" />
+            <circle cx="56" cy="16" r="4.5" fill="#1D8FE1" />
+            <circle cx="64" cy="64" r="4.5" fill="#16A394" />
+            <circle cx="104" cy="16" r="4.5" fill="#10B981" className="animate-pulse" />
+          </svg>
         </div>
       </div>
 
-      {/* Brand Wordmark & Subtitle */}
-      <div className="relative flex flex-col items-center text-center space-y-2.5 max-w-sm">
-        <h1 className="sr-only">Nicolás Norton — Interactive 3D Planet Portfolio</h1>
-        <NortonLogo size="lg" tone="light" />
-        <p className="text-xs sm:text-sm text-slate-400">
-          Driving websites, CRM pipelines &amp; AI systems across a live 3D mini-planet.
+      {/* Brand Wordmark & Telemetry Subtitle */}
+      <div className="relative flex flex-col items-center text-center space-y-3 max-w-md">
+        <h1 className="sr-only">Nicolas Norton — Interactive 3D Planet Portfolio</h1>
+        <NortonLogo size="lg" tone="dark" showWordmark />
+        <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+          Performance marketing, web engineering, and CRM architecture mapped onto a drivable 3D planet.
         </p>
       </div>
 
-      {/* Animated Progress Bar & Stage Readout */}
-      <div className="relative w-full max-w-xs mt-7 space-y-2">
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+      {/* Telemetry Progress Bar & Readout */}
+      <div className="relative w-full max-w-xs mt-7 space-y-2.5">
+        <div className="h-1.5 w-full rounded-[2px] bg-[#11131C] border border-[#1E2230] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#e7a95b] via-amber-300 to-emerald-400 transition-all duration-200 ease-out"
+            className="h-full bg-gradient-to-r from-[#2563EB] via-[#16A394] to-[#10B981] transition-all duration-200 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div
+          className="flex items-center justify-between text-[11px] uppercase tracking-[0.08em] text-[#8B949E]"
+          style={{ fontFamily: 'var(--font-mono)' }}
+        >
           <span>{STAGES[stageIdx]}</span>
-          <span className="text-[#e7a95b] tabular-nums">{progress}%</span>
+          <span className="text-[#10B981] tabular-nums font-medium">{progress}%</span>
         </div>
       </div>
 
-      {/* Subtle Skip / HTML Version Link */}
-      <div className="relative mt-6 flex items-center gap-3">
+      {/* Sharp Telemetry Action Button */}
+      <div className="relative mt-7 flex items-center gap-3">
         {ready ? (
           <button
             type="button"
@@ -135,17 +154,19 @@ export function IntroLoader({ ready, onComplete, onOpenHtml }: IntroLoaderProps)
               setFadingOut(true)
               window.setTimeout(onComplete, 260)
             }}
-            className="px-4 py-1.5 rounded-full bg-[#e7a95b] text-[#060b12] text-xs font-semibold cursor-pointer hover:brightness-105 transition"
+            style={{ fontFamily: 'var(--font-mono)' }}
+            className="px-4 py-2 rounded-[2px] bg-[#2563EB] hover:bg-[#1D4ED8] border border-[#2563EB] text-[#F8FAFC] text-[12px] uppercase tracking-[0.08em] font-medium cursor-pointer transition-colors"
           >
-            Enter Planet
+            ENTER_3D_WORLD →
           </button>
         ) : (
           <button
             type="button"
             onClick={onOpenHtml}
-            className="px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] text-slate-300 cursor-pointer transition"
+            style={{ fontFamily: 'var(--font-mono)' }}
+            className="px-4 py-2 rounded-[2px] bg-[#11131C] hover:bg-[#161926] border border-[#1E2230] text-[12px] uppercase tracking-[0.08em] text-[#CBD5E1] cursor-pointer transition-colors"
           >
-            Open Fast HTML Version →
+            OPEN_HTML_INTERFACE →
           </button>
         )}
       </div>

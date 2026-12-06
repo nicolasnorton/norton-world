@@ -34,8 +34,8 @@ type SectionId = 'html-work' | 'html-services' | 'html-contact'
 export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const mockMode = isMockModeEnabled()
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window === 'undefined') return 'light'
-    return window.localStorage.getItem('norton-html-theme') === 'dark' ? 'dark' : 'light'
+    if (typeof window === 'undefined') return 'dark'
+    return window.localStorage.getItem('norton-html-theme') === 'light' ? 'light' : 'dark'
   })
   const [activeSection, setActiveSection] = useState<SectionId | null>(null)
   const [filter, setFilter] = useState<FilterKind>('all')
@@ -186,7 +186,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   return (
     <div
       data-theme={theme}
-      className="html-portfolio relative min-h-screen overflow-x-clip transition-colors duration-200"
+      className="html-portfolio wireframe-grid-bg relative min-h-screen overflow-x-clip transition-colors duration-200"
       style={{ backgroundColor: 'var(--hp-bg)', color: 'var(--hp-ink)' }}
     >
       {/* Top Hairline Scroll Progress Bar */}
@@ -257,46 +257,53 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               onClick={() => setTheme((cur) => (cur === 'light' ? 'dark' : 'light'))}
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
               title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-              className="p-2 rounded-full border cursor-pointer transition-colors"
+              className="p-2 rounded-[2px] border cursor-pointer transition-colors"
               style={{
                 backgroundColor: 'var(--hp-elevated)',
                 borderColor: 'var(--hp-border)',
                 color: 'var(--hp-ink)',
               }}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#e7a95b]" />}
+              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#10B981]" />}
             </button>
 
             <button
               type="button"
               onClick={onEnter3D}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-semibold text-xs cursor-pointer hover:brightness-105 transition"
-              style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:brightness-110 transition"
+              style={{
+                backgroundColor: 'var(--hp-accent)',
+                color: 'var(--hp-accent-ink)',
+                fontFamily: 'var(--font-mono)',
+              }}
             >
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{reducedMotion ? '3D Planet' : 'Drive 3D Planet'}</span>
+              <span>{reducedMotion ? '3D_PLANET' : 'DRIVE_3D_PLANET'}</span>
             </button>
           </nav>
         </div>
       </header>
 
       <main id="top" className="relative z-10 max-w-6xl mx-auto px-5 pb-24 space-y-24 sm:space-y-28">
-        {/* Impactful Asymmetric Hero Pairing Monumental Typography with Live 3D Mini-Planet */}
+        {/* 01 // The Procedural Wireframe Asymmetric Hero */}
         <section className="pt-10 sm:pt-16 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <p className="text-xs sm:text-sm font-medium tracking-tight" style={{ color: 'var(--hp-muted)' }}>
-              Cuenca, Ecuador · Partnering directly with US small businesses · $50/hr flat
+            <p
+              className="text-xs font-medium uppercase tracking-[0.08em]"
+              style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+            >
+              01 // PERFORMANCE_ENGINEERING · CUENCA → US · $50/HR
             </p>
 
             <h1
               id="hero-heading"
               tabIndex={-1}
-              className="text-[clamp(2.45rem,5.4vw,4.6rem)] font-bold tracking-[-0.038em] leading-[0.98]"
+              className="text-[clamp(2.2rem,3.8vw,3.5rem)] font-semibold tracking-[-0.03em] leading-[1.08]"
             >
               Websites, CRM pipelines, and grounded AI that turn clicks into booked work.
             </h1>
 
-            <p className="max-w-[56ch] text-base sm:text-lg leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+            <p className="max-w-[56ch] text-base leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
               I design and engineer fast React sites wired straight into GoHighLevel, HubSpot, paid media tracking, and
               knowledge-base AI receptionists without agency markups or long retainers.
             </p>
@@ -305,55 +312,79 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               <button
                 type="button"
                 onClick={onEnter3D}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm cursor-pointer hover:brightness-105 transition whitespace-nowrap"
-                style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:brightness-110 transition whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--hp-accent)',
+                  color: 'var(--hp-accent-ink)',
+                  fontFamily: 'var(--font-mono)',
+                }}
               >
                 <Gamepad2 className="w-4 h-4" aria-hidden="true" />
-                <span>Drive the 3D Planet</span>
+                <span>DRIVE_3D_PLANET</span>
               </button>
 
               <a
-                href={getWhatsAppUrl('Hi Nicolás, I explored your portfolio and want to discuss a project.')}
+                href={getWhatsAppUrl('Hi Nicolas, I explored your portfolio and want to discuss a project.')}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] text-[#090A0F] transition-colors whitespace-nowrap hover:brightness-110"
+                style={{
+                  backgroundColor: 'var(--hp-teal)',
+                  fontFamily: 'var(--font-mono)',
+                }}
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>WhatsApp Chat</span>
+                <span>WHATSAPP_CHAT</span>
               </a>
 
               <a
                 href="#html-work"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-sm font-medium transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] border text-[12px] uppercase tracking-[0.08em] font-medium transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--hp-elevated)',
-                  borderColor: 'var(--hp-border-strong)',
+                  borderColor: 'var(--hp-border)',
                   color: 'var(--hp-ink)',
+                  fontFamily: 'var(--font-mono)',
                 }}
               >
-                <span>Selected work</span>
+                <span>SELECTED_WORK</span>
               </a>
             </div>
 
-            {/* Grounded Architectural Metric Strip */}
+            {/* Tabular Telemetry Metric Strip */}
             <div
               className="pt-6 border-t grid grid-cols-3 gap-4 max-w-xl"
               style={{ borderColor: 'var(--hp-border)' }}
             >
               <div>
-                <div className="text-xl sm:text-2xl font-bold tracking-tight">{clientCount}</div>
+                <div
+                  className="text-lg sm:text-xl font-medium tabular-nums"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  0{clientCount}
+                </div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
                   Shipped client sites
                 </div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold tracking-tight">{demoCount}</div>
+                <div
+                  className="text-lg sm:text-xl font-medium tabular-nums"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  0{demoCount}
+                </div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
                   System sandboxes
                 </div>
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-bold tracking-tight">$50/hr</div>
+                <div
+                  className="text-lg sm:text-xl font-medium tabular-nums"
+                  style={{ fontFamily: 'var(--font-mono)', color: 'var(--hp-teal)' }}
+                >
+                  $50/hr
+                </div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--hp-muted)' }}>
                   Direct, zero retainer
                 </div>
@@ -361,10 +392,10 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
             </div>
           </div>
 
-          {/* Interactive 3D Planet Stage Frame */}
+          {/* Interactive 3D Planet Telemetry Stage */}
           <div className="lg:col-span-5">
             <div
-              className="relative rounded-3xl border overflow-hidden"
+              className="relative rounded-[2px] border overflow-hidden"
               style={{
                 backgroundColor: 'var(--hp-elevated)',
                 borderColor: 'var(--hp-border)',
@@ -372,13 +403,18 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               }}
             >
               <div
-                className="px-4 py-3 border-b flex items-center justify-between gap-2 text-xs"
-                style={{ borderColor: 'var(--hp-border)', color: 'var(--hp-muted)' }}
+                className="px-4 py-3 border-b flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.08em]"
+                style={{
+                  borderColor: 'var(--hp-border)',
+                  color: 'var(--hp-muted)',
+                  fontFamily: 'var(--font-mono)',
+                }}
               >
-                <span className="font-medium" style={{ color: 'var(--hp-ink)' }}>
-                  Playable Three.js Planet
+                <span className="font-medium flex items-center gap-2" style={{ color: 'var(--hp-ink)' }}>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--hp-teal)' }} />
+                  THREEJS_PLANET_ORB
                 </span>
-                <span>5 Continents &amp; Bridges</span>
+                <span>5_CONTINENTS</span>
               </div>
 
               <div
@@ -386,8 +422,8 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 style={{
                   background:
                     theme === 'light'
-                      ? 'radial-gradient(circle at 50% 45%, #e2edf8 0%, #eef2f6 65%, #f6f7f9 100%)'
-                      : 'radial-gradient(circle at 50% 45%, #11243a 0%, #0b1420 68%, #090e15 100%)',
+                      ? 'radial-gradient(circle at 50% 45%, #e2edf8 0%, #f1f5f9 65%, #f8fafc 100%)'
+                      : 'radial-gradient(circle at 50% 45%, #111b2e 0%, #0d1019 68%, #090a0f 100%)',
                 }}
               >
                 <Suspense
@@ -405,11 +441,15 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 <button
                   type="button"
                   onClick={onEnter3D}
-                  className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer hover:brightness-105 shadow-lg transition"
-                  style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                  className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] text-[11px] uppercase tracking-[0.08em] font-medium cursor-pointer hover:brightness-110 transition"
+                  style={{
+                    backgroundColor: 'var(--hp-accent)',
+                    color: 'var(--hp-accent-ink)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
                 >
                   <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Launch 3D Driving Mode</span>
+                  <span>LAUNCH_3D_MODE</span>
                 </button>
               </div>
 
@@ -430,27 +470,35 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </div>
         </section>
 
-        {/* Editorial Work Showcase with Scroll Parallax Media */}
+        {/* 02 // Selected Work & System Sandboxes */}
         <section id="html-work" className="space-y-8 scroll-mt-24">
           <div className="space-y-5">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-2 max-w-2xl">
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Selected work and system sandboxes</h2>
-                <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                <p
+                  className="text-xs font-medium uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
+                >
+                  02 // SELECTED_WORK
+                </p>
+                <h2 className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]">
+                  Selected work and system sandboxes
+                </h2>
+                <p className="text-sm sm:text-base leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                   Production client websites paired alongside working CRM, Ads reporting, and AI receptionist demos.
                 </p>
               </div>
 
               {/* Clean Segmented Filter */}
               <div
-                className="inline-flex flex-wrap gap-1 p-1 rounded-full border self-start"
+                className="inline-flex flex-wrap gap-1 p-1 rounded-[2px] border self-start"
                 style={{ backgroundColor: 'var(--hp-elevated)', borderColor: 'var(--hp-border)' }}
               >
                 {(
                   [
-                    { id: 'all', label: `All (${ALLOWED_PROJECTS.length})` },
-                    { id: 'client', label: `Client builds (${clientCount})` },
-                    { id: 'demo', label: `System demos (${demoCount})` },
+                    { id: 'all', label: `ALL (${ALLOWED_PROJECTS.length})` },
+                    { id: 'client', label: `CLIENT (${clientCount})` },
+                    { id: 'demo', label: `DEMO (${demoCount})` },
                   ] as const
                 ).map((tab) => {
                   const active = filter === tab.id
@@ -460,11 +508,15 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setFilter(tab.id)}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors"
+                      className="px-3.5 py-1.5 rounded-[2px] text-[11px] uppercase tracking-[0.08em] font-medium cursor-pointer transition-colors"
                       style={
                         active
-                          ? { backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }
-                          : { color: 'var(--hp-muted)' }
+                          ? {
+                              backgroundColor: 'var(--hp-accent)',
+                              color: 'var(--hp-accent-ink)',
+                              fontFamily: 'var(--font-mono)',
+                            }
+                          : { color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }
                       }
                     >
                       {tab.label}
@@ -493,17 +545,18 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         backgroundColor: 'var(--hp-elevated)',
                         borderColor: 'var(--hp-border)',
                         color: 'var(--hp-muted)',
+                        fontFamily: 'var(--font-mono)',
                       }}
                     >
                       <span className="truncate font-medium">{proj.domainLabel}</span>
                       <span
-                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                        className={`shrink-0 px-2 py-0.5 rounded-[2px] text-[10px] uppercase tracking-[0.08em] font-medium ${
                           proj.isDemo
-                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30'
-                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                            ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/30'
+                            : 'bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30'
                         }`}
                       >
-                        {proj.isDemo ? 'Fictional Demo' : 'Client Build'}
+                        {proj.isDemo ? 'SYSTEM_DEMO' : 'CLIENT_BUILD'}
                       </span>
                     </div>
 
@@ -523,10 +576,13 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   {/* Card Header & Body */}
                   <div className="work-card-body p-5 sm:p-6 flex flex-col justify-between gap-3">
                     <header className="space-y-1.5">
-                      <p className="text-xs font-medium" style={{ color: 'var(--hp-accent)' }}>
+                      <p
+                        className="text-[11px] uppercase tracking-[0.08em] font-medium"
+                        style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                      >
                         {proj.category}
                       </p>
-                      <h3 className="text-xl font-semibold tracking-tight">
+                      <h3 className="text-[1.15rem] font-medium tracking-[-0.015em] leading-[1.3]">
                         <a
                           href={proj.href}
                           target="_blank"
@@ -538,30 +594,34 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                       </h3>
                     </header>
 
-                    <p className="text-sm leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                    <p className="text-sm leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                       {proj.description}
                     </p>
                   </div>
 
                   {/* Card Footer */}
                   <footer
-                    className="px-5 sm:px-6 pb-5 pt-3 flex items-center justify-between gap-3 border-t text-xs"
-                    style={{ borderColor: 'var(--hp-border)' }}
+                    className="px-5 sm:px-6 pb-5 pt-3 flex items-center justify-between gap-3 border-t text-[11px] uppercase tracking-[0.08em]"
+                    style={{ borderColor: 'var(--hp-border)', fontFamily: 'var(--font-mono)' }}
                   >
                     <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--hp-accent)' }}>
-                      <span>{proj.isDemo ? 'Open live demo' : 'Visit live site'}</span>
+                      <span>{proj.isDemo ? 'OPEN_DEMO' : 'VISIT_SITE'}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
 
                     <button
                       type="button"
                       onClick={() => setActivePreview(proj)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium cursor-pointer transition-colors"
-                      style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border font-medium cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: 'var(--hp-pill-bg)',
+                        borderColor: 'var(--hp-border)',
+                        color: 'var(--hp-ink)',
+                      }}
                     >
                       <Expand className="w-3 h-3" aria-hidden="true" />
                       <span>
-                        Inspect <span className="visually-hidden">{proj.name}</span>
+                        INSPECT <span className="visually-hidden">{proj.name}</span>
                       </span>
                     </button>
                   </footer>
@@ -571,47 +631,65 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </div>
         </section>
 
-        {/* Architectural Typographic Index of Capabilities (Replaces Boxed Card Grid) */}
+        {/* 03 // System Architecture Index */}
         <section id="html-services" className="space-y-6 scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-2">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How every system connects</h2>
-              <p className="text-sm sm:text-base max-w-xl" style={{ color: 'var(--hp-muted)' }}>
+              <p
+                className="text-xs font-medium uppercase tracking-[0.08em]"
+                style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
+              >
+                03 // SYSTEM_ARCHITECTURE
+              </p>
+              <h2 className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]">
+                How every system connects
+              </h2>
+              <p className="text-sm sm:text-base max-w-xl leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                 Five focused capabilities modeled directly as explorable districts on the 3D planet.
               </p>
             </div>
             <button
               type="button"
               onClick={onEnter3D}
-              className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-medium cursor-pointer transition-colors"
+              className="self-start inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] border text-[11px] uppercase tracking-[0.08em] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor: 'var(--hp-elevated)',
-                borderColor: 'var(--hp-border-strong)',
+                borderColor: 'var(--hp-border)',
                 color: 'var(--hp-accent)',
+                fontFamily: 'var(--font-mono)',
               }}
             >
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Drive across districts</span>
+              <span>DRIVE_DISTRICTS</span>
             </button>
           </div>
 
           <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
 
           <div className="divide-y" style={{ borderColor: 'var(--hp-border)' }}>
-            {serviceZones.map((zone) => (
+            {serviceZones.map((zone, idx) => (
               <article
                 key={zone.id}
                 className="py-5 sm:py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline"
                 style={{ borderColor: 'var(--hp-border)' }}
               >
                 <div className="md:col-span-4 flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: zone.color }} aria-hidden="true" />
-                  <h3 className="text-lg font-semibold tracking-tight">{zone.name}</h3>
+                  <span
+                    className="text-[11px] tabular-nums"
+                    style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
+                  >
+                    0{idx + 1}
+                  </span>
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: zone.color }} aria-hidden="true" />
+                  <h3 className="text-[1.15rem] font-medium tracking-[-0.015em]">{zone.name}</h3>
                 </div>
-                <div className="md:col-span-3 text-xs font-medium" style={{ color: 'var(--hp-ink)' }}>
+                <div
+                  className="md:col-span-3 text-xs uppercase tracking-[0.06em] font-medium"
+                  style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                >
                   {zone.subtitle}
                 </div>
-                <p className="md:col-span-5 text-sm leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                <p className="md:col-span-5 text-sm leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                   {zone.description}
                 </p>
               </article>
@@ -619,40 +697,50 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </div>
         </section>
 
-        {/* Direct Inquiry & Instant WhatsApp Section */}
+        {/* 04 // Direct Dispatch & Instant WhatsApp */}
         <section id="html-contact" className="space-y-8 scroll-mt-24">
           <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
             <div className="lg:col-span-2 space-y-5">
-              <h2 id={contactHeadingId} className="text-3xl sm:text-4xl font-bold tracking-tight">
+              <p
+                className="text-xs font-medium uppercase tracking-[0.08em]"
+                style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
+              >
+                04 // DIRECT_DISPATCH
+              </p>
+              <h2
+                id={contactHeadingId}
+                className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]"
+              >
                 Start a project
               </h2>
-              <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+              <p className="text-sm sm:text-base leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                 $50/hour flat rate for visual design, full-stack engineering, CRM automation, and AI implementation.{' '}
                 {mockMode ? '(Demo Mock Mode active.)' : ''}
               </p>
 
               <div
-                className="rounded-2xl border p-5 space-y-3"
+                className="rounded-[2px] border p-5 space-y-3"
                 style={{
                   backgroundColor: 'var(--hp-elevated)',
                   borderColor: 'var(--hp-border)',
                   boxShadow: 'var(--hp-shadow)',
                 }}
               >
-                <div className="text-sm font-semibold">Need a quick scope check?</div>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--hp-muted)' }}>
+                <div className="text-sm font-medium">Need a quick scope check?</div>
+                <p className="text-xs leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
                   Clear hourly estimates, live staging URLs before final handoff, and direct access on WhatsApp.
                 </p>
                 <a
-                  href={getWhatsAppUrl('Hi Nicolás, I want to start a project with you.')}
+                  href={getWhatsAppUrl('Hi Nicolas, I want to start a project with you.')}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[2px] text-[#090A0F] font-medium text-[12px] uppercase tracking-[0.08em] transition-colors hover:brightness-110"
+                  style={{ backgroundColor: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Message on WhatsApp (+593 97 869 2413)</span>
+                  <span>WHATSAPP (+593 97 869 2413)</span>
                 </a>
               </div>
             </div>
@@ -660,24 +748,30 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
             <div className="lg:col-span-3">
               {submittedId ? (
                 <div
-                  className="rounded-2xl border p-6 space-y-3"
+                  className="rounded-[2px] border p-6 space-y-3"
                   style={{
                     backgroundColor: 'var(--hp-elevated)',
-                    borderColor: 'var(--hp-accent)',
+                    borderColor: 'var(--hp-teal)',
                   }}
                   role="status"
                 >
-                  <h3 className="text-lg font-semibold" style={{ color: 'var(--hp-accent)' }}>
+                  <h3 className="text-lg font-semibold" style={{ color: 'var(--hp-teal)' }}>
                     Inquiry received
                   </h3>
-                  <p className="text-sm font-mono">Reference ID: {submittedId}</p>
+                  <p className="text-sm" style={{ fontFamily: 'var(--font-mono)' }}>
+                    REFERENCE_ID: {submittedId}
+                  </p>
                   <button
                     type="button"
                     onClick={() => setSubmittedId(null)}
-                    className="px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
-                    style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                    className="px-4 py-2 rounded-[2px] text-[12px] uppercase tracking-[0.08em] font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--hp-accent)',
+                      color: 'var(--hp-accent-ink)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
                   >
-                    Send another inquiry
+                    SEND_ANOTHER
                   </button>
                 </div>
               ) : (
@@ -685,7 +779,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   method="POST"
                   onSubmit={handleSubmit}
                   aria-labelledby={contactHeadingId}
-                  className="rounded-2xl border p-6 space-y-5"
+                  className="rounded-[2px] border p-6 space-y-5"
                   style={{
                     backgroundColor: 'var(--hp-elevated)',
                     borderColor: 'var(--hp-border)',
@@ -693,16 +787,24 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs" style={{ color: 'var(--hp-muted)' }}>
-                      All fields are required.
+                    <span
+                      className="text-[11px] uppercase tracking-[0.08em]"
+                      style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
+                    >
+                      REQUIRED_FIELDS *
                     </span>
                     <button
                       type="button"
                       onClick={fillExample}
-                      className="px-3.5 py-1.5 rounded-full text-xs cursor-pointer transition-colors"
-                      style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
+                      className="px-3.5 py-1.5 rounded-[2px] border text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: 'var(--hp-pill-bg)',
+                        borderColor: 'var(--hp-border)',
+                        color: 'var(--hp-ink)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
                     >
-                      Fill example data
+                      FILL_EXAMPLE
                     </button>
                   </div>
 
@@ -734,7 +836,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         value={name}
                         onChange={(e) => handleFieldChange('name', e.currentTarget, setName)}
                         onBlur={(e) => handleFieldBlur('name', 'Full name', e.currentTarget)}
-                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        className="form-field-input w-full rounded-[2px] px-3.5 py-2.5 border"
                         style={{
                           backgroundColor: 'var(--hp-input-bg)',
                           borderColor: 'var(--hp-border-strong)',
@@ -770,7 +872,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         value={email}
                         onChange={(e) => handleFieldChange('email', e.currentTarget, setEmail)}
                         onBlur={(e) => handleFieldBlur('email', 'Email address', e.currentTarget)}
-                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        className="form-field-input w-full rounded-[2px] px-3.5 py-2.5 border"
                         style={{
                           backgroundColor: 'var(--hp-input-bg)',
                           borderColor: 'var(--hp-border-strong)',
@@ -802,7 +904,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         value={company}
                         onChange={(e) => handleFieldChange('company', e.currentTarget, setCompany)}
                         onBlur={(e) => handleFieldBlur('company', 'Company', e.currentTarget)}
-                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        className="form-field-input w-full rounded-[2px] px-3.5 py-2.5 border"
                         style={{
                           backgroundColor: 'var(--hp-input-bg)',
                           borderColor: 'var(--hp-border-strong)',
@@ -831,7 +933,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         value={need}
                         onChange={(e) => handleFieldChange('need', e.currentTarget, setNeed)}
                         onBlur={(e) => handleFieldBlur('need', 'Primary project focus', e.currentTarget)}
-                        className="form-field-input w-full rounded-xl px-3.5 py-2.5 border"
+                        className="form-field-input w-full rounded-[2px] px-3.5 py-2.5 border"
                         style={{
                           backgroundColor: 'var(--hp-input-bg)',
                           borderColor: 'var(--hp-border-strong)',
@@ -855,10 +957,14 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   <button
                     type="submit"
                     aria-disabled={submitting}
-                    className="px-6 py-3 rounded-full font-semibold text-sm cursor-pointer hover:brightness-105 disabled:opacity-60 transition"
-                    style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                    className="px-6 py-3 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] cursor-pointer hover:brightness-110 disabled:opacity-60 transition"
+                    style={{
+                      backgroundColor: 'var(--hp-accent)',
+                      color: 'var(--hp-accent-ink)',
+                      fontFamily: 'var(--font-mono)',
+                    }}
                   >
-                    {submitting ? 'Sending inquiry...' : 'Send project inquiry'}
+                    {submitting ? 'SENDING_INQUIRY...' : 'SEND_PROJECT_INQUIRY'}
                   </button>
                 </form>
               )}
@@ -873,10 +979,10 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           <button
             type="button"
             onClick={onEnter3D}
-            className="font-medium hover:underline cursor-pointer"
-            style={{ color: 'var(--hp-accent)' }}
+            className="font-medium uppercase tracking-[0.08em] hover:underline cursor-pointer"
+            style={{ color: 'var(--hp-accent)', fontFamily: 'var(--font-mono)' }}
           >
-            Launch playable 3D planet
+            LAUNCH_3D_PLANET →
           </button>
         </div>
       </footer>
@@ -887,11 +993,12 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
         onClose={() => setActivePreview(null)}
         aria-labelledby="preview-dialog-title"
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="preview-dialog m-auto w-[92vw] max-w-3xl rounded-3xl border p-0 overflow-hidden shadow-2xl"
+        className="preview-dialog m-auto w-[92vw] max-w-3xl rounded-[2px] border p-0 overflow-hidden"
         style={{
           backgroundColor: 'var(--hp-elevated)',
           borderColor: 'var(--hp-border-strong)',
           color: 'var(--hp-ink)',
+          boxShadow: 'var(--hp-shadow)',
         }}
       >
         {activePreview && (
@@ -900,15 +1007,15 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               className="px-5 py-3.5 border-b flex items-center justify-between gap-3"
               style={{ borderColor: 'var(--hp-border)', backgroundColor: 'var(--hp-recess)' }}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0" style={{ fontFamily: 'var(--font-mono)' }}>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                  className={`px-2.5 py-0.5 rounded-[2px] text-[10px] uppercase tracking-[0.08em] font-medium ${
                     activePreview.isDemo
-                      ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30'
-                      : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#2563EB]/30'
+                      : 'bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30'
                   }`}
                 >
-                  {activePreview.isDemo ? 'Fictional Demo' : 'Client Build'}
+                  {activePreview.isDemo ? 'SYSTEM_DEMO' : 'CLIENT_BUILD'}
                 </span>
                 <span className="text-xs truncate" style={{ color: 'var(--hp-muted)' }}>
                   {activePreview.domainLabel}
@@ -918,8 +1025,12 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 type="button"
                 aria-label="Close preview"
                 onClick={() => setActivePreview(null)}
-                className="p-1.5 rounded-full cursor-pointer transition-colors"
-                style={{ backgroundColor: 'var(--hp-pill-bg)', color: 'var(--hp-ink)' }}
+                className="p-1.5 rounded-[2px] border cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--hp-pill-bg)',
+                  borderColor: 'var(--hp-border)',
+                  color: 'var(--hp-ink)',
+                }}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -937,13 +1048,16 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-xs font-medium" style={{ color: 'var(--hp-accent)' }}>
+                <p
+                  className="text-[11px] uppercase tracking-[0.08em] font-medium"
+                  style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                >
                   {activePreview.category}
                 </p>
-                <h1 id="preview-dialog-title" className="text-xl font-bold">
+                <h1 id="preview-dialog-title" className="text-xl font-semibold">
                   {activePreview.name}
                 </h1>
-                <p className="text-sm max-w-xl" style={{ color: 'var(--hp-muted)' }}>
+                <p className="text-sm max-w-xl" style={{ color: 'var(--hp-secondary)' }}>
                   {activePreview.description}
                 </p>
               </div>
@@ -951,10 +1065,14 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 href={activePreview.href}
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold hover:brightness-105 transition"
-                style={{ backgroundColor: 'var(--hp-accent)', color: 'var(--hp-accent-ink)' }}
+                className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] text-[12px] uppercase tracking-[0.08em] font-medium hover:brightness-110 transition"
+                style={{
+                  backgroundColor: 'var(--hp-accent)',
+                  color: 'var(--hp-accent-ink)',
+                  fontFamily: 'var(--font-mono)',
+                }}
               >
-                <span>{activePreview.isDemo ? 'Open live demo' : 'Visit live site'}</span>
+                <span>{activePreview.isDemo ? 'OPEN_DEMO' : 'VISIT_SITE'}</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </a>
             </div>
