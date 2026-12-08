@@ -1,6 +1,6 @@
 import { ArrowUpRight, CheckCircle2, MessageCircle, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { ALLOWED_PROJECTS, ZONES } from '../data/worldData'
+import { AI_AUTOMATION_PILLARS, ALLOWED_PROJECTS, ZONES } from '../data/worldData'
 import { getWhatsAppUrl } from '../lib/whatsappLink'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
 
@@ -85,6 +85,35 @@ export function ZoneDrawer({ zoneId, onClose, onOpenHtmlFallback }: ZoneDrawerPr
       </div>
 
       <p className="mt-2 text-xs sm:text-[13px] text-slate-300 leading-relaxed">{zone.description}</p>
+
+      {/* AI Automation Capabilities inside AI Automation Hub */}
+      {zone.id === 'ailab' && (
+        <div className="mt-3.5 space-y-2">
+          <div className="text-[10.5px] font-mono uppercase tracking-[0.1em] text-emerald-400">
+            Core AI Automation Services
+          </div>
+          <div className="grid grid-cols-1 gap-1.5">
+            {AI_AUTOMATION_PILLARS.map((pillar) => (
+              <div key={pillar.id} className="rounded-lg bg-emerald-500/10 border border-emerald-400/25 px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-white">{pillar.title}</span>
+                  <span className="text-[9.5px] font-mono text-emerald-300">{pillar.code}</span>
+                </div>
+                <div className="text-[10px] font-mono text-sky-300/90 mt-0.5">{pillar.pipeline}</div>
+              </div>
+            ))}
+          </div>
+          <a
+            href={getWhatsAppUrl('Hi Nicolás, I explored your AI Automation Hub and want to automate a workflow.')}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#051a12] font-semibold text-xs transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Automate My Workflow (WhatsApp)</span>
+          </a>
+        </div>
+      )}
 
       {/* Projects inside this zone */}
       {projects.length > 0 && (

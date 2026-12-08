@@ -145,14 +145,14 @@ export const ZONES: ZoneDef[] = [
   ),
   makeZone(
     'ailab',
-    'AI Lab Continent',
-    'AI Lab',
-    'KB-Grounded Receptionists',
+    'AI Automation Hub',
+    'AI Auto',
+    'AI Agents, n8n/Make & Voice Receptionists',
     0,
     -90,
     9.0,
-    '#a78bfa',
-    'Fixed knowledge-base assistants with 911 safety guardrails and human handoff tasks on the North Continent.'
+    '#10B981',
+    'End-to-end AI automation systems: autonomous lead triage, n8n/Make/API workflows, 24/7 KB-grounded receptionists, and CRM sync with human handoff.'
   ),
   makeZone(
     'dock',
@@ -165,6 +165,49 @@ export const ZONES: ZoneDef[] = [
     '#f97316',
     'Send a project inquiry into GoHighLevel or message instantaneously on WhatsApp.'
   ),
+]
+
+export interface AiAutomationPillar {
+  id: string
+  code: string
+  title: string
+  pipeline: string
+  summary: string
+}
+
+export const AI_AUTOMATION_PILLARS: AiAutomationPillar[] = [
+  {
+    id: 'lead-triage',
+    code: '01 // LEAD_TRIAGE',
+    title: 'Autonomous Lead Qualification',
+    pipeline: 'FORM / SMS / WHATSAPP → LLM → CRM',
+    summary:
+      'Instant multi-channel intake that qualifies budget, urgency, and service fit in under 15 seconds and books straight into your calendar.',
+  },
+  {
+    id: 'kb-receptionists',
+    code: '02 // VOICE_&_CHAT_AI',
+    title: '24/7 Grounded AI Receptionists',
+    pipeline: 'CALL / CHAT → VERIFIED_KB → HANDOFF',
+    summary:
+      'Assistants locked strictly to your verified business knowledge base with 911/emergency safety guardrails and warm escalation to staff.',
+  },
+  {
+    id: 'workflow-ops',
+    code: '03 // WORKFLOW_OPS',
+    title: 'n8n, Make & Custom API Pipelines',
+    pipeline: 'TRIGGER → ENRICH → DOCUMENT → NOTIFY',
+    summary:
+      'Zero-manual-entry automations connecting webhooks, Supabase, Stripe, email, and WhatsApp alerts for proposals, onboarding, and follow-ups.',
+  },
+  {
+    id: 'crm-attribution',
+    code: '04 // ATTRIBUTION_SYNC',
+    title: 'CRM & Ad Conversion Sync',
+    pipeline: 'AI_OUTCOME → GHL / HUBSPOT → ADS_API',
+    summary:
+      'Every AI conversation summary, booked estimate, and closed deal is logged into pipeline stages and fed back to Google & Meta Ads.',
+  },
 ]
 
 export const ALLOWED_PROJECTS: ProjectItem[] = [

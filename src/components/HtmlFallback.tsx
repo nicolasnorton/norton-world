@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowUpRight,
+  Bot,
   Compass,
   Expand,
   Gamepad2,
@@ -10,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { Suspense, lazy, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ALLOWED_PROJECTS, ZONES, type ProjectItem } from '../data/worldData'
+import { AI_AUTOMATION_PILLARS, ALLOWED_PROJECTS, ZONES, type ProjectItem } from '../data/worldData'
 import { getWhatsAppUrl } from '../lib/whatsappLink'
 import { isMockModeEnabled, submitWorldContact } from '../lib/worldContactApi'
 import { NortonLogo } from './NortonLogo'
@@ -29,7 +30,7 @@ interface HtmlFallbackProps {
 
 type FilterKind = 'all' | 'client' | 'demo'
 type ThemeMode = 'light' | 'dark'
-type SectionId = 'html-work' | 'html-services' | 'html-contact'
+type SectionId = 'html-ai' | 'html-work' | 'html-services' | 'html-contact'
 
 export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const mockMode = isMockModeEnabled()
@@ -49,7 +50,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
-  const [need, setNeed] = useState('Lead gen & CRM setup')
+  const [need, setNeed] = useState('AI Automation & CRM Pipeline')
   const [honeypot, setHoneypot] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submittedId, setSubmittedId] = useState<string | null>(null)
@@ -68,7 +69,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   // Active nav scroll-spy using IntersectionObserver
   useEffect(() => {
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
-    const ids: SectionId[] = ['html-work', 'html-services', 'html-contact']
+    const ids: SectionId[] = ['html-ai', 'html-work', 'html-services', 'html-contact']
     const obs = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -222,6 +223,16 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
 
           <nav className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm" aria-label="Primary navigation">
             <a
+              href="#html-ai"
+              className="hidden md:inline-block py-1 transition-colors border-b-2"
+              style={{
+                color: activeSection === 'html-ai' ? 'var(--hp-ink)' : 'var(--hp-muted)',
+                borderColor: activeSection === 'html-ai' ? 'var(--hp-teal)' : 'transparent',
+              }}
+            >
+              AI Automation
+            </a>
+            <a
               href="#html-work"
               className="hidden sm:inline-block py-1 transition-colors border-b-2"
               style={{
@@ -292,7 +303,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               className="text-xs font-medium uppercase tracking-[0.08em]"
               style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
             >
-              01 // PERFORMANCE_ENGINEERING · CUENCA → US · $50/HR
+              01 // AI_AUTOMATION · WEB_ENGINEERING · CRM · $50/HR
             </p>
 
             <h1
@@ -300,15 +311,27 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               tabIndex={-1}
               className="text-[clamp(2.2rem,3.8vw,3.5rem)] font-semibold tracking-[-0.03em] leading-[1.08]"
             >
-              Websites, CRM pipelines, and grounded AI that turn clicks into booked work.
+              AI automation systems, websites, and CRM pipelines that turn clicks into booked work.
             </h1>
 
             <p className="max-w-[56ch] text-base leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
-              I design and engineer fast React sites wired straight into GoHighLevel, HubSpot, paid media tracking, and
-              knowledge-base AI receptionists without agency markups or long retainers.
+              I architect autonomous AI lead qualification, 24/7 grounded receptionists, n8n/Make workflows, and fast
+              React websites wired straight into GoHighLevel, HubSpot, and paid media tracking.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <a
+                href="#html-ai"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] text-[#090A0F] transition-colors whitespace-nowrap hover:brightness-110"
+                style={{
+                  backgroundColor: 'var(--hp-teal)',
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                <Bot className="w-4 h-4" aria-hidden="true" />
+                <span>AI_AUTOMATION</span>
+              </a>
+
               <button
                 type="button"
                 onClick={onEnter3D}
@@ -324,21 +347,9 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
               </button>
 
               <a
-                href={getWhatsAppUrl('Hi Nicolas, I explored your portfolio and want to discuss a project.')}
+                href={getWhatsAppUrl('Hi Nicolas, I explored your portfolio and want to discuss AI automation or a project.')}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] font-medium text-[12px] uppercase tracking-[0.08em] text-[#090A0F] transition-colors whitespace-nowrap hover:brightness-110"
-                style={{
-                  backgroundColor: 'var(--hp-teal)',
-                  fontFamily: 'var(--font-mono)',
-                }}
-              >
-                <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                <span>WHATSAPP_CHAT</span>
-              </a>
-
-              <a
-                href="#html-work"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] border text-[12px] uppercase tracking-[0.08em] font-medium transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--hp-elevated)',
@@ -347,7 +358,8 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   fontFamily: 'var(--font-mono)',
                 }}
               >
-                <span>SELECTED_WORK</span>
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>WHATSAPP_CHAT</span>
               </a>
             </div>
 
@@ -470,7 +482,112 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
           </div>
         </section>
 
-        {/* 02 // Selected Work & System Sandboxes */}
+        {/* 02 // Flagship AI Automation Services */}
+        <section id="html-ai" className="space-y-8 scroll-mt-24">
+          <div className="space-y-5">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p
+                    className="text-xs font-medium uppercase tracking-[0.08em]"
+                    style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                  >
+                    02 // AI_AUTOMATION_SERVICES
+                  </p>
+                  <span
+                    className="px-2 py-0.5 rounded-[2px] text-[10px] uppercase tracking-[0.08em] font-medium bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    CORE_OFFERING
+                  </span>
+                </div>
+                <h2 className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]">
+                  Production AI workflows that qualify, book, and sync automatically
+                </h2>
+                <p className="text-sm sm:text-base leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
+                  Custom AI agents, n8n/Make orchestration, and KB-grounded voice &amp; chat receptionists built for
+                  real business operations—with deterministic guardrails and clean CRM attribution.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href={getWhatsAppUrl('Hi Nicolas, I want to set up AI automation workflows for my business.')}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-[2px] text-[#090A0F] text-[11px] uppercase tracking-[0.08em] font-medium hover:brightness-110 transition"
+                  style={{ backgroundColor: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>BOOK_AI_AUDIT</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onEnter3D}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] border text-[11px] uppercase tracking-[0.08em] font-medium cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: 'var(--hp-elevated)',
+                    borderColor: 'var(--hp-border)',
+                    color: 'var(--hp-accent)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>VISIT_AI_HUB_3D</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="editorial-rule h-px w-full" style={{ backgroundColor: 'var(--hp-border)' }} />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {AI_AUTOMATION_PILLARS.map((pillar) => (
+              <article
+                key={pillar.id}
+                className="rounded-[2px] border p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors"
+                style={{
+                  backgroundColor: 'var(--hp-elevated)',
+                  borderColor: 'var(--hp-border)',
+                  boxShadow: 'var(--hp-shadow)',
+                }}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.08em] font-medium"
+                      style={{ color: 'var(--hp-teal)', fontFamily: 'var(--font-mono)' }}
+                    >
+                      {pillar.code}
+                    </span>
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--hp-teal)' }} aria-hidden="true" />
+                  </div>
+
+                  <h3 className="text-[1.15rem] font-medium tracking-[-0.015em] leading-[1.3]">
+                    {pillar.title}
+                  </h3>
+
+                  <p className="text-sm leading-[1.6]" style={{ color: 'var(--hp-secondary)' }}>
+                    {pillar.summary}
+                  </p>
+                </div>
+
+                <div
+                  className="pt-3 border-t text-[11px] uppercase tracking-[0.06em] truncate"
+                  style={{
+                    borderColor: 'var(--hp-border)',
+                    color: 'var(--hp-muted)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {pillar.pipeline}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 03 // Selected Work & System Sandboxes */}
         <section id="html-work" className="space-y-8 scroll-mt-24">
           <div className="space-y-5">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -479,7 +596,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                   className="text-xs font-medium uppercase tracking-[0.08em]"
                   style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
                 >
-                  02 // SELECTED_WORK
+                  03 // SELECTED_WORK
                 </p>
                 <h2 className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]">
                   Selected work and system sandboxes
@@ -639,7 +756,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 className="text-xs font-medium uppercase tracking-[0.08em]"
                 style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
               >
-                03 // SYSTEM_ARCHITECTURE
+                04 // SYSTEM_ARCHITECTURE
               </p>
               <h2 className="text-[clamp(1.6rem,2.5vw,2.25rem)] font-semibold tracking-[-0.025em] leading-[1.15]">
                 How every system connects
@@ -707,7 +824,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                 className="text-xs font-medium uppercase tracking-[0.08em]"
                 style={{ color: 'var(--hp-muted)', fontFamily: 'var(--font-mono)' }}
               >
-                04 // DIRECT_DISPATCH
+                05 // DIRECT_DISPATCH
               </p>
               <h2
                 id={contactHeadingId}

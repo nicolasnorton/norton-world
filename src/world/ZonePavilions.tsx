@@ -341,10 +341,36 @@ function createArchSignTexture(): THREE.CanvasTexture {
   return tex
 }
 
+function createAiBannerTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 96
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#090A0F'
+    ctx.fillRect(0, 0, 512, 96)
+    ctx.strokeStyle = '#10B981'
+    ctx.lineWidth = 4
+    ctx.strokeRect(6, 6, 500, 84)
+    ctx.fillStyle = '#F8FAFC'
+    ctx.font = 'bold 30px "Geist Mono", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('AI AUTOMATION HUB', 256, 50)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 function AiLabGeodesicPavilion() {
   const coreRef = useRef<THREE.Mesh>(null)
   const ring1Ref = useRef<THREE.Mesh>(null)
   const ring2Ref = useRef<THREE.Mesh>(null)
+  const satellitesRef = useRef<THREE.Group>(null)
+  const aiSignTex = useMemo(() => createAiBannerTexture(), [])
+  useEffect(() => () => aiSignTex.dispose(), [aiSignTex])
+
   useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime()
     if (coreRef.current) {
@@ -359,32 +385,62 @@ function AiLabGeodesicPavilion() {
       ring2Ref.current.rotation.y -= delta * 1.15
       ring2Ref.current.rotation.x = Math.cos(t * 0.8) * 0.35
     }
+    if (satellitesRef.current) {
+      satellitesRef.current.rotation.y += delta * 0.65
+    }
   })
 
   return (
     <group position={[0, -0.2, -4.6]}>
       <mesh castShadow receiveShadow position={[0, 0.1, 0]}>
         <cylinderGeometry args={[3.4, 3.7, 0.68, 24]} />
-        <meshStandardMaterial color="#1e1b4b" roughness={0.6} />
+        <meshStandardMaterial color="#0f172a" roughness={0.55} />
+      </mesh>
+      {/* Illuminated AI Automation Sign Plaque */}
+      <mesh position={[0, 0.48, 3.58]} rotation={[-0.25, 0, 0]}>
+        <boxGeometry args={[3.4, 0.72, 0.16]} />
+        <meshStandardMaterial color="#11131C" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.49, 3.67]} rotation={[-0.25, 0, 0]}>
+        <planeGeometry args={[3.2, 0.58]} />
+        <meshBasicMaterial map={aiSignTex} />
       </mesh>
       {/* Translucent Wireframe Geodesic Dome */}
       <mesh position={[0, 1.8, 0]}>
         <icosahedronGeometry args={[2.6, 1]} />
-        <meshStandardMaterial color="#c4b5fd" wireframe />
+        <meshStandardMaterial color="#34d399" wireframe />
       </mesh>
       <mesh position={[0, 1.8, 0]}>
         <icosahedronGeometry args={[2.52, 1]} />
-        <meshStandardMaterial color="#7c3aed" opacity={0.14} transparent roughness={0.2} />
+        <meshStandardMaterial color="#10b981" opacity={0.14} transparent roughness={0.2} />
+      </mesh>
+      {/* Vertical Holographic Skybeam Spire */}
+      <mesh position={[0, 5.4, 0]}>
+        <cylinderGeometry args={[0.12, 0.45, 7.2, 16, 1, true]} />
+        <meshBasicMaterial color="#10b981" transparent opacity={0.18} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       {/* Counter-Rotating Orbiting Holographic Energy Rings */}
       <mesh ref={ring1Ref} position={[0, 1.9, 0]} rotation={[0.4, 0, 0]}>
         <torusGeometry args={[3.05, 0.045, 8, 40]} />
-        <meshStandardMaterial color="#c4b5fd" emissive="#a78bfa" emissiveIntensity={1.6} />
+        <meshStandardMaterial color="#34d399" emissive="#10b981" emissiveIntensity={1.6} />
       </mesh>
       <mesh ref={ring2Ref} position={[0, 1.9, 0]} rotation={[-0.6, 0.5, 0]}>
         <torusGeometry args={[3.3, 0.04, 8, 40]} />
-        <meshStandardMaterial color="#67e8f9" emissive="#38bdf8" emissiveIntensity={1.5} />
+        <meshStandardMaterial color="#60a5fa" emissive="#2563eb" emissiveIntensity={1.5} />
       </mesh>
+      {/* 4 Orbiting Workflow Satellite Nodes */}
+      <group ref={satellitesRef} position={[0, 2.2, 0]}>
+        {[0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2].map((ang, idx) => (
+          <mesh key={idx} position={[Math.cos(ang) * 3.55, (idx % 2 === 0 ? 0.35 : -0.35), Math.sin(ang) * 3.55]}>
+            <octahedronGeometry args={[0.26, 0]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? '#10b981' : '#2563eb'}
+              emissive={idx % 2 === 0 ? '#10b981' : '#3b82f6'}
+              emissiveIntensity={1.8}
+            />
+          </mesh>
+        ))}
+      </group>
       {/* Floating Core */}
       <mesh ref={coreRef} position={[0, 1.9, 0]}>
         <octahedronGeometry args={[0.68, 0]} />
