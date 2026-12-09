@@ -293,6 +293,23 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     external: true,
   },
   {
+    id: 'hea-academiabs',
+    name: 'Certificación HEA',
+    category: 'GoHighLevel / Kajabi landing page & funnel',
+    isDemo: false,
+    zoneId: 'leadgen',
+    position: [-14, 1.8, -14],
+    billboardDir: latLonTuple(57, -114),
+    billboardTargetDir: latLonTuple(70, -132),
+    iframeAllowed: true,
+    description:
+      'High-converting GoHighLevel and Kajabi landing page and enrollment funnel for Academia Buscando Sentido (Certificación HEA).',
+    href: 'https://hea.academiabs.com/',
+    previewImage: '/previews/hea-academiabs.jpg',
+    domainLabel: 'hea.academiabs.com',
+    external: true,
+  },
+  {
     id: 'ridgeline-hvac',
     name: 'Ridgeline Heating & Air (Demo)',
     category: 'Fictional HVAC speed-to-lead sandbox',
