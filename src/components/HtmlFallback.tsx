@@ -41,6 +41,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
   const [activeSection, setActiveSection] = useState<SectionId | null>(null)
   const [filter, setFilter] = useState<FilterKind>('all')
   const [activePreview, setActivePreview] = useState<ProjectItem | null>(null)
+  const [failedIframes, setFailedIframes] = useState<Record<string, boolean>>({})
   const previewDialogRef = useRef<HTMLDialogElement>(null)
   const progressRef = useRef<HTMLDivElement>(null)
   const contactHeadingId = useId()
@@ -687,7 +688,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         decoding="async"
                         className="work-media-parallax w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
                       />
-                      {proj.iframeAllowed && (
+                      {proj.iframeAllowed && !failedIframes[proj.id] && (
                         <iframe
                           src={proj.href}
                           title={`Live preview of ${proj.name}`}
@@ -695,7 +696,8 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                           tabIndex={-1}
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 w-[200%] h-[200%] origin-top-left scale-50 border-0 bg-white"
+                          onError={() => setFailedIframes((prev) => ({ ...prev, [proj.id]: true }))}
+                          className="pointer-events-none absolute inset-0 w-[200%] h-[200%] origin-top-left scale-50 border-0"
                         />
                       )}
                     </div>
@@ -1165,11 +1167,12 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
             </div>
 
             <div style={{ backgroundColor: 'var(--hp-recess)' }}>
-              {activePreview.iframeAllowed ? (
+              {activePreview.iframeAllowed && !failedIframes[activePreview.id] ? (
                 <iframe
                   src={activePreview.href}
                   title={`Interactive preview of ${activePreview.name}`}
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  onError={() => setFailedIframes((prev) => ({ ...prev, [activePreview.id]: true }))}
                   className="w-full h-[56vh] border-0 bg-white"
                 />
               ) : (

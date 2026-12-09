@@ -301,7 +301,7 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     position: [-14, 1.8, -14],
     billboardDir: latLonTuple(57, -114),
     billboardTargetDir: latLonTuple(70, -132),
-    iframeAllowed: true,
+    iframeAllowed: false,
     description:
       'High-converting GoHighLevel and Kajabi landing page and enrollment funnel for Academia Buscando Sentido (Certificación HEA).',
     href: 'https://hea.academiabs.com/',
