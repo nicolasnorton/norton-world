@@ -677,7 +677,7 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                       </span>
                     </div>
 
-                    <div className="relative overflow-hidden">
+                    <div className="relative overflow-hidden aspect-[16/10]">
                       <img
                         src={proj.previewImage}
                         alt={`Screenshot preview of ${proj.name}`}
@@ -685,8 +685,19 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
                         height={500}
                         loading={index < 2 ? 'eager' : 'lazy'}
                         decoding="async"
-                        className="work-media-parallax w-full aspect-[16/10] object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
+                        className="work-media-parallax w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.04]"
                       />
+                      {proj.iframeAllowed && (
+                        <iframe
+                          src={proj.href}
+                          title={`Live preview of ${proj.name}`}
+                          loading="lazy"
+                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 w-[200%] h-[200%] origin-top-left scale-50 border-0 bg-white"
+                        />
+                      )}
                     </div>
                   </div>
 
@@ -1154,13 +1165,22 @@ export function HtmlFallback({ onEnter3D, reducedMotion }: HtmlFallbackProps) {
             </div>
 
             <div style={{ backgroundColor: 'var(--hp-recess)' }}>
-              <img
-                src={activePreview.previewImage}
-                alt={`Large preview of ${activePreview.name}`}
-                width={800}
-                height={500}
-                className="w-full max-h-[56vh] object-cover object-top"
-              />
+              {activePreview.iframeAllowed ? (
+                <iframe
+                  src={activePreview.href}
+                  title={`Interactive preview of ${activePreview.name}`}
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  className="w-full h-[56vh] border-0 bg-white"
+                />
+              ) : (
+                <img
+                  src={activePreview.previewImage}
+                  alt={`Large preview of ${activePreview.name}`}
+                  width={800}
+                  height={500}
+                  className="w-full max-h-[56vh] object-cover object-top"
+                />
+              )}
             </div>
 
             <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
