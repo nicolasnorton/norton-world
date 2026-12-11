@@ -310,6 +310,23 @@ export const ALLOWED_PROJECTS: ProjectItem[] = [
     external: true,
   },
   {
+    id: 'metazesta',
+    name: 'Metazesta — Field Dossier',
+    category: 'Interactive editorial & WebGL experience',
+    isDemo: false,
+    zoneId: 'atelier',
+    position: [-18, 1.8, 10],
+    billboardDir: latLonTuple(16, 160),
+    billboardTargetDir: latLonTuple(14, 180),
+    iframeAllowed: true,
+    description:
+      'Interactive editorial field dossier with liquid-glass controls, procedural rain physics, and atmospheric WebGL storytelling.',
+    href: 'https://metazesta.nicolasnorton.workers.dev/',
+    previewImage: '/previews/metazesta.jpg',
+    domainLabel: 'metazesta.nicolasnorton.workers.dev',
+    external: true,
+  },
+  {
     id: 'ridgeline-hvac',
     name: 'Ridgeline Heating & Air (Demo)',
     category: 'Fictional HVAC speed-to-lead sandbox',
