@@ -95,7 +95,9 @@ export default function App() {
   const [lowPower, setLowPower] = useState(false)
   const [muted, setMuted] = useState(true)
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('golden')
-  const [cameraMode, setCameraMode] = useState<CameraMode>('chase')
+  const [cameraMode, setCameraMode] = useState<CameraMode>(() =>
+    prefersReducedMotion || initialHtml ? 'chase' : 'isometric'
+  )
   const [carModel, setCarModel] = useState<CarModelId>('rover')
   const [resetPropsKey, setResetPropsKey] = useState(0)
   const [teleportTarget, setTeleportTarget] = useState<[number, number, number] | null>(null)
@@ -261,7 +263,10 @@ export default function App() {
       {!introDone && (
         <IntroLoader
           ready={sceneReady}
-          onComplete={() => setIntroDone(true)}
+          onComplete={() => {
+            setIntroDone(true)
+            setCameraMode('chase')
+          }}
           onOpenHtml={openHtmlFallback}
         />
       )}
